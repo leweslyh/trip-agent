@@ -88,13 +88,28 @@
 
 ### 当前作品分支
 
-| 分支 | 分支 | 分支 | 分支 |
-| --- | --- | --- | --- |
-| `chenyitong` | `chenzhiheng` | `cuihaoyang` | `fengyuezhe` |
-| `gaobiran` | `gutianye` | `jihousheng` | `liuchengyue` |
-| `liuhengrui` | `liujinghao` | `liweiyue` | `liushuhuan` |
-| `lvzixuan` | `mamiyang` | `wangyixuan` | `wangzhixing` |
-| `xuluzhou` | `yinyihan` | `zhangrenxi` | `zongziyue` |
+| 分支 | 项目简介 |
+| --- | --- |
+| `chenyitong` | 支持图片理解、语音输入、联网搜索与地图/结果双页签；交互地图失败时回退静态图。 |
+| `chenzhiheng` | 漫游式双模式作品，包含对话与出行两个入口、文章正文弹窗、双高德 Key 与语音输入。 |
+| `cuihaoyang` | 行知出行助手，REST 与 JS API 2.0 双栈自动降级，支持代理前缀与插件化地图能力。 |
+| `fengyuezhe` | 四页签展示地图、静态图、地铁图与轨迹；支持地图选点设为起终点、主题背景色，并保留像素风扩展页。 |
+| `gaobiran` | 四页签完整展示，提供地铁城市下拉、2D/3D 切换、定位与独立配置弹窗。 |
+| `gutianye` | 分层模块化工具链，严格区分两类高德 Key，路线折线、交互地图与调用轨迹完整。 |
+| `jihousheng` | 单文件简洁实现，包含静态地图卡片、工具卡片、双高德 Key 回退与基础出行工具。 |
+| `liuchengyue` | 极简单 Key 版本，保留基础 Function Calling、静态地图兜底和设置面板。 |
+| `liuhengrui` | 完整出行智能体，左侧对话、右侧交互地图/静态图/地铁图/轨迹，支持设置与工具调用。 |
+| `liujinghao` | TripMind 作品，支持双 Key JSONP 重试、快捷问题、设置弹窗与静态地图卡片。 |
+| `liweiyue` | 具备 REST/JS Key 自检与自动切换，包含天气卡、静态快照卡与工具轨迹。 |
+| `liushuhuan` | 地图、地铁图、调用轨迹三页签，提供城市快捷芯片、2D/3D 切换与路线卡片。 |
+| `lvzixuan` | 支持语音提问、图片识路、联网能力、Markdown 渲染与本地会话存储。 |
+| `mamiyang` | “途语”双栈作品，无 Key 时本地规则降级，支持路况、点击选点、地铁图与工具轨迹。 |
+| `wangyixuan` | 支持主题与背景色自定义，静态地图可新窗口打开或复制链接，并包含四页签与 2D/3D。 |
+| `wangzhixing` | 提供 fetch、JSONP、代理三级传输，静态地图与路线折线联动，支持重绘和重新定位。 |
+| `xuluzhou` | 四页签展示地图、静态图、地铁图与轨迹，Web 服务 Key 自动降级静态图并持久化主题。 |
+| `yinyihan` | 最精简实现，保留地铁图、3D、静态图兜底与设置弹窗。 |
+| `zhangrenxi` | 四页签作品，包含历史记录、文章正文弹窗与课程示例填入入口；示例密钥已改为空值占位。 |
+| `zongziyue` | 采用意图 JSON 抽取与本地规则兜底，具备静态图 Key 探测、历史回溯和天气/路线卡片。 |
 
 > `liushuhuan` 为修正后的正确拼写，旧拼写 `lushuhuan` 不再使用。
 
