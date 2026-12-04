@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:," />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出行小助手 · DeepSeek × 高德</title>
+<style>
+  :root {
+    --bg:#f1f5f9; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --soft:#f8fafc; --brand:#2563eb; --brand2:#06b6d4; --user:#dbeafe;
+    --ok:#059669; --err:#dc2626; --warn:#d97706; --shadow:0 14px 36px rgba(15,23,42,.09);
+  }
+  body.dark {
+    --bg:#0b1120; --panel:#111827; --ink:#e5e7eb; --muted:#94a3b8; --line:#1f2937;
+    --soft:#0f172a; --user:#1e3a8a; --shadow:0 14px 36px rgba(0,0,0,.35);
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); overflow:hidden; transition:background .2s,color .2s;
+  }
+  button,input,textarea { font:inherit; }
+  button { cursor:pointer; }
+  .app { display:grid; grid-template-columns:340px minmax(420px,1fr); height:100vh; gap:12px; padding:12px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); min-height:0; overflow:hidden; }
+
+  /* 左侧 */
+  .left { display:flex; flex-direction:column; }
+  .topbar { display:flex; align-items:center; gap:10px; padding:14px 16px 12px; border-bottom:1px solid var(--line); }
+  .mark { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; display:grid; place-items:center; font-weight:800; font-size:17px; flex:none; }
+  .topbar h1 { font-size:16px; margin:0; }
+  .topbar p { font-size:11px; color:var(--muted); margin:3px 0 0; }
+  .topbar .spacer { flex:1; }
+  .icon-btn { border:1px solid var(--line); background:var(--soft); color:var(--ink); border-radius:9px; padding:7px 9px; font-size:12px; }
+  .icon-btn:hover { border-color:var(--brand); color:var(--brand); }
+  .bg-picker { width:34px; height:32px; padding:2px; border:1px solid var(--line); border-radius:9px; background:var(--soft); cursor:pointer; }
+  .statusbar { padding:8px 16px; border-bottom:1px solid var(--line); background:var(--soft); }
+  .statusbar .status { margin-left:0; }
+  .modal-mask { position:fixed; inset:0; background:rgba(15,23,42,.5); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:500; padding:18px; }
+  .modal-mask.show { display:flex; }
+  .modal { width:min(580px,100%); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
+  .modal-head { display:flex; align-items:center; gap:10px; padding:15px 18px; border-bottom:1px solid var(--line); }
+  .modal-head h2 { margin:0; font-size:15px; }
+  .modal-head .spacer { flex:1; }
+  .modal-body { padding:16px 18px 4px; }
+  .modal-foot { display:flex; justify-content:flex-end; gap:8px; padding:13px 18px 16px; border-top:1px solid var(--line); }
+  .cred-group { border:1px solid var(--line); border-radius:11px; padding:12px; margin-bottom:10px; background:var(--soft); }
+  .cred-group h3 { margin:0 0 9px; font-size:12px; color:var(--brand); }
+  .field { margin-bottom:9px; }
+  .field label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); outline:none; font-size:12px; }
+  .field input:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .settings-actions { display:flex; gap:8px; align-items:center; margin-top:4px; }
+  .btn { border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:9px; padding:8px 11px; font-size:12px; font-weight:600; }
+  .btn:hover { border-color:var(--brand); color:var(--brand); }
+  .btn.primary { background:linear-gradient(135deg,var(--brand),#4f46e5); color:#fff; border-color:transparent; }
+  .btn.primary:hover { color:#fff; filter:brightness(1.06); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .status { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#94a3b8; flex:none; }
+  .status.ok .dot { background:var(--ok); } .status.loading .dot { background:var(--warn); animation:pulse 1s infinite; } .status.error .dot { background:var(--err); }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .hint { font-size:10px; color:var(--muted); line-height:1.5; margin:6px 0 0; }
+  .chat { flex:1; overflow-y:auto; padding:16px; scroll-behavior:smooth; }
+  .msg { display:flex; gap:9px; margin-bottom:14px; }
+  .avatar { width:28px; height:28px; border-radius:8px; flex:none; display:grid; place-items:center; color:#fff; font-size:12px; font-weight:700; background:linear-gradient(135deg,var(--brand),var(--brand2)); }
+  .msg.user .avatar { background:#64748b; }
+  .bubble { max-width:calc(100% - 38px); padding:10px 12px; border-radius:11px; background:var(--soft); border:1px solid var(--line); font-size:12.5px; line-height:1.7; word-break:break-word; }
+  .msg.user .bubble { background:var(--user); border-color:transparent; }
+  .bubble strong { color:var(--brand); }
+  .bubble code { background:rgba(37,99,235,.1); padding:1px 4px; border-radius:4px; }
+  .bubble a { color:var(--brand); text-decoration:underline; }
+  .bubble h2,.bubble h3,.bubble h4 { margin:4px 0 2px; font-size:1.05em; }
+  .bubble ul { margin:3px 0; padding-left:20px; }
+  .bubble li { margin:1px 0; }
+  .bubble blockquote { margin:4px 0; padding-left:9px; border-left:3px solid var(--brand); color:var(--muted); }
+  .typing i { display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--muted); margin-right:3px; animation:blink 1.2s infinite; }
+  .typing i:nth-child(2){animation-delay:.18s} .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink { 0%,60%,100%{opacity:.25} 30%{opacity:1} }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; padding:0 16px 10px; }
+  .chip { border:1px solid var(--line); background:var(--panel); color:var(--muted); border-radius:999px; padding:5px 9px; font-size:10.5px; }
+  .chip:hover { border-color:var(--brand); color:var(--brand); }
+  .composer { border-top:1px solid var(--line); padding:11px 14px 13px; }
+  .composer textarea { width:100%; height:62px; resize:vertical; border:1px solid var(--line); border-radius:10px; padding:9px 11px; background:var(--panel); color:var(--ink); outline:none; font-size:12.5px; line-height:1.6; }
+  .composer textarea:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+  .composer-foot { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .composer-foot span { font-size:10px; color:var(--muted); }
+  .composer-foot .actions { display:flex; gap:7px; }
+
+  /* 右侧 */
+  .right { display:flex; flex-direction:column; }
+  .tabs { display:flex; gap:2px; padding:10px 12px 0; border-bottom:1px solid var(--line); }
+  .tab { border:1px solid transparent; border-bottom:none; background:transparent; color:var(--muted); padding:9px 14px; border-radius:10px 10px 0 0; font-size:12px; font-weight:600; }
+  .tab.active { background:var(--soft); color:var(--brand); border-color:var(--line); }
+  .view { flex:1; min-height:0; display:none; position:relative; }
+  .view.active { display:flex; flex-direction:column; }
+  .view-head { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); flex-wrap:wrap; }
+  .view-head b { color:var(--ink); }
+  .view-head .spacer { flex:1; }
+  .view-body { flex:1; min-height:0; overflow:auto; padding:14px; display:flex; align-items:center; justify-content:center; }
+  .static-wrap { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  #staticImg { max-width:100%; max-height:calc(100% - 30px); border-radius:10px; border:1px solid var(--line); background:var(--soft); }
+  .placeholder { color:var(--muted); font-size:12px; text-align:center; line-height:1.8; }
+  #interactiveMap, #subwayMap { width:100%; height:100%; min-height:360px; background:var(--soft); }
+  .map-tools { display:flex; gap:6px; flex-wrap:wrap; }
+  .map-tools .btn { padding:5px 9px; font-size:11px; }
+  .float-card { position:absolute; z-index:20; background:var(--panel); border:1px solid var(--line); border-radius:11px; box-shadow:var(--shadow); padding:10px 12px; font-size:11px; line-height:1.7; right:18px; bottom:18px; display:none; max-width:250px; }
+  .float-card.show { display:block; }
+  .float-card b { color:var(--brand); }
+  .float-card .row { display:flex; gap:6px; margin-top:7px; }
+  .float-card .btn { flex:1; padding:5px; font-size:10px; }
+  #weatherCard { right:auto; left:18px; top:70px; max-width:230px; }
+  #weatherCard .temp { font-size:22px; font-weight:800; color:var(--brand); }
+  .trace-list { width:100%; align-self:stretch; }
+  .trace-card { border:1px solid var(--line); border-radius:11px; padding:10px 12px; margin-bottom:9px; background:var(--soft); }
+  .trace-top { display:flex; align-items:center; gap:8px; font-size:11px; }
+  .trace-top code { font-weight:700; color:var(--ink); }
+  .tag { font-size:9px; font-weight:800; padding:2px 6px; border-radius:5px; background:#e0e7ff; color:#4338ca; white-space:nowrap; }
+  .tag.web { background:#dcfce7; color:#166534; }
+  .tag.subway { background:#fef3c7; color:#92400e; }
+  .trace-state { margin-left:auto; font-weight:700; }
+  .trace-state.done { color:var(--ok); } .trace-state.error { color:var(--err); } .trace-state.running { color:var(--warn); }
+  .trace-args { font-size:10px; color:var(--muted); margin-top:6px; word-break:break-all; }
+  .trace-detail { font-size:10.5px; color:var(--ink); margin-top:6px; white-space:pre-wrap; max-height:92px; overflow:auto; }
+  .disclaimer { font-size:10px; color:var(--muted); padding:8px 14px; border-top:1px solid var(--line); text-align:center; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,16px); background:#111827; color:#fff; padding:9px 14px; border-radius:9px; font-size:12px; opacity:0; transition:.22s; pointer-events:none; z-index:999; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  @media (max-width:900px) {
+    body { overflow:auto; }
+    .app { grid-template-columns:1fr; height:auto; }
+    .left { height:78vh; } .right { height:70vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel left">
+    <div class="topbar">
+      <div class="mark">行</div>
+      <div><h1>出行小助手</h1><p>DeepSeek Function Calling × 高德开放平台</p></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="themeBtn" title="切换深色/浅色">浅色</button>
+      <input class="bg-picker" id="bgColor" type="color" value="#f1f5f9" title="自定义背景色">
+      <button class="icon-btn" id="settingsBtn" title="配置密钥">配置</button>
+    </div>
+
+    <div class="statusbar"><div class="status" id="mapStatus"><i class="dot"></i><span>未加载</span></div></div>
+
+    <div class="chat" id="chat"></div>
+    <div class="quick">
+      <button class="chip" data-q="北京今天天气怎么样？">北京天气</button>
+      <button class="chip" data-q="搜索天安门附近的咖啡馆">周边搜索</button>
+      <button class="chip" data-q="从天安门到故宫步行怎么走？">步行规划</button>
+      <button class="chip" data-q="生成天安门的静态地图">静态地图</button>
+      <button class="chip" data-q="打开北京地铁图">地铁图</button>
+      <button class="chip" data-q="用 IP 定位我在哪个城市">IP定位</button>
+    </div>
+    <div class="composer">
+      <textarea id="input" placeholder="例如：查一下上海天气，再规划外滩到豫园的步行路线"></textarea>
+      <div class="composer-foot">
+        <span>Enter 发送 · Shift+Enter 换行</span>
+        <div class="actions"><button class="btn" id="btnStop" style="display:none">停止</button><button class="btn primary" id="btnSend">发送</button></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="panel right">
+    <div class="tabs">
+      <button class="tab active" data-tab="static">静态地图</button>
+      <button class="tab" data-tab="interactive">交互地图</button>
+      <button class="tab" data-tab="subway">地铁图</button>
+      <button class="tab" data-tab="trace">调用轨迹 <span id="traceCount">0</span></button>
+    </div>
+
+    <section class="view active" id="view-static">
+      <div class="view-head"><b>高德 Web 服务 · 静态地图</b><span>v3/staticmap</span><div class="spacer"></div><span>无端口、无后端，图片直接来自高德</span></div>
+      <div class="view-body"><div class="static-wrap">
+        <img id="staticImg" alt="静态地图尚未生成">
+        <div class="placeholder" id="staticTip">对助手说“生成天安门的静态地图”即可在此显示高德静态地图图片。</div>
+      </div></div>
+    </section>
+
+    <section class="view" id="view-interactive">
+      <div class="view-head">
+        <b>高德 JS API 2.0 · 交互地图</b>
+        <div class="map-tools">
+          <button class="btn" id="btn2D">2D</button><button class="btn" id="btn3D">3D</button>
+          <button class="btn" id="btnFitMap">适应视野</button>
+          <button class="btn" id="btnClearMap">清空覆盖物</button>
+        </div>
+        <div class="spacer"></div><span id="mapMode">未初始化</span>
+      </div>
+      <div class="view-body" style="padding:0"><div id="interactiveMap"></div></div>
+      <div class="float-card" id="selectionCard"><b>地图选点</b><div id="selCoord"></div><div class="row"><button class="btn" id="btnSetOrigin">设为起点</button><button class="btn" id="btnSetDest">设为终点</button></div></div>
+      <div class="float-card" id="weatherCard"></div>
+    </section>
+
+    <section class="view" id="view-subway">
+      <div class="view-head"><b>高德地铁图 JS API</b><span>webapi.amap.com/subway</span><div class="spacer"></div><span>数据由高德地铁图接口加载</span></div>
+      <div class="view-body" style="padding:0"><div id="subwayMap"></div></div>
+    </section>
+
+    <section class="view" id="view-trace">
+      <div class="view-head"><b>工具调用轨迹</b><div class="spacer"></div><button class="btn" id="btnClearTrace" style="padding:5px 9px;font-size:11px">清空</button></div>
+      <div class="view-body"><div class="trace-list" id="traceList"><div class="placeholder">暂无调用记录。助手每次调用工具都会记录服务类型、参数、状态与耗时。</div></div></div>
+    </section>
+    <div class="disclaimer">所有实时数据均来自高德开放平台接口；接口失败时不编造数据。编辑器内置预览可能拦截地图数据，地图功能请以系统浏览器打开 index.html 为准。</div>
+  </main>
+</div>
+
+<div class="modal-mask" id="settingsMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="密钥设置">
+    <div class="modal-head"><h2>密钥设置</h2><div class="spacer"></div><button class="icon-btn" id="btnCloseSettings">关闭</button></div>
+    <div class="modal-body">
+      <div class="cred-group">
+        <h3>1 · DeepSeek</h3>
+        <div class="two">
+          <div class="field"><label for="deepseekKey">DeepSeek API Key</label><input id="deepseekKey" type="password" placeholder="sk-..." autocomplete="off"></div>
+          <div class="field"><label for="model">模型</label><input id="model" list="models" value="deepseek-flash"><datalist id="models"><option value="deepseek-flash"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option></datalist></div>
+        </div>
+      </div>
+      <div class="cred-group">
+        <h3>2 · 高德「Web 服务」Key（REST 接口）</h3>
+        <div class="field"><label for="wsKey">Web 服务 Key</label><input id="wsKey" type="password" placeholder="用于 IP 定位 / 地理编码 / 搜索 / 天气 / 静态地图" autocomplete="off"></div>
+        <p class="hint">仅用于 restapi.amap.com 的 REST 调用；不能与 JS API Key 混用。</p>
+      </div>
+      <div class="cred-group">
+        <h3>3 · 高德「Web 端（JS API）」Key + 安全密钥</h3>
+        <div class="two">
+          <div class="field"><label for="jsKey">Web 端 JS API Key</label><input id="jsKey" type="password" placeholder="用于交互地图 / 路径规划 / 地铁图" autocomplete="off"></div>
+          <div class="field"><label for="securityCode">securityJsCode</label><input id="securityCode" type="password" placeholder="与该 JS API Key 配套" autocomplete="off"></div>
+        </div>
+        <p class="hint">仅用于 webapi.amap.com 的浏览器地图；不能与 Web 服务 Key 混用。</p>
+      </div>
+      <p class="hint">密钥只写入本机 localStorage。三类凭据分组独立、不可混用；保存后全部立即生效，修改高德 Key 会自动热重载地图资源，无需刷新页面。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelSettings">取消</button>
+      <button class="btn primary" id="btnSaveSettings">保存并立即生效</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 状态与配置 ============ */
+const $ = id => document.getElementById(id);
+const STORE = 'travel-assistant-v2';
+const DEFAULTS = { deepseekKey:'', model:'deepseek-flash', jsKey:'', securityCode:'', wsKey:'', theme:'light', bgColor:'' };
+const state = {
+  config:{...DEFAULTS}, AMap:null, map:null, viewMode:'2D', overlays:[],
+  mapSelection:null, routeDraft:{origin:null,destination:null}, lastLocation:null,
+  subway:null, subwayKey:null, subwayCity:null,
+  messages:[], busy:false, abort:null, traces:[], tab:'static'
+};
+function loadConfig() {
+  try { state.config = {...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}')}; }
+  catch (e) { state.config = {...DEFAULTS}; }
+  ['deepseekKey','model','jsKey','securityCode','wsKey'].forEach(k => { $(k).value = state.config[k] || ''; });
+  $('bgColor').value = state.config.bgColor || (state.config.theme === 'dark' ? '#0b1120' : '#f1f5f9');
+  applyTheme(state.config.theme || 'light');
+}
+function openSettings() {
+  ['deepseekKey','model','jsKey','securityCode','wsKey'].forEach(k => { $(k).value = state.config[k] || ''; });
+  $('settingsMask').classList.add('show');
+}
+function closeSettings() { $('settingsMask').classList.remove('show'); }
+function saveFromModal() {
+  const next = {
+    deepseekKey:$('deepseekKey').value.trim(), model:$('model').value.trim() || 'deepseek-flash',
+    jsKey:$('jsKey').value.trim(), securityCode:$('securityCode').value.trim(),
+    wsKey:$('wsKey').value.trim(), theme:state.config.theme, bgColor:state.config.bgColor || ''
+  };
+  if(next.wsKey && next.jsKey && next.wsKey === next.jsKey){
+    toast('两类高德 Key 不能相同或混用，请分开配置'); return;
+  }
+  const jsChanged = next.jsKey !== state.config.jsKey || next.securityCode !== state.config.securityCode;
+  const othersChanged = next.deepseekKey !== state.config.deepseekKey || next.model !== state.config.model || next.wsKey !== state.config.wsKey;
+  if(!jsChanged && !othersChanged){ closeSettings(); toast('配置未变化'); return; }
+  state.config = next;
+  localStorage.setItem(STORE, JSON.stringify(next));
+  closeSettings();
+  if(jsChanged){
+    toast('高德 JS API 凭据已更新，正在热重载地图…');
+    reloadMapEngine();
+    return;
+  }
+  toast('配置已更新并立即生效');
+}
+function applyTheme(t) {
+  document.body.classList.toggle('dark', t === 'dark');
+  $('themeBtn').textContent = t === 'dark' ? '深色' : '浅色';
+  const bg = state.config.bgColor;
+  if(bg) document.body.style.background = bg;
+  else document.body.style.background = '';
+  if(bg) $('bgColor').value = bg;
+}
+function toast(text) {
+  const el=$('toast'); el.textContent=text; el.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function setStatus(text, kind='') {
+  const el=$('mapStatus'); el.className='status '+kind; el.querySelector('span').textContent=text;
+}
+function esc(text) {
+  const d=document.createElement('div'); d.textContent=String(text == null ? '' : text); return d.innerHTML;
+}
+function safeHref(url) {
+  const u = String(url || '').trim();
+  return /^(https?:\/\/|mailto:)/i.test(u) ? u : '#';
+}
+function md(text) {
+  const inline = t => esc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) =>
+      '<a href="' + esc(safeHref(url)) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>');
+  const lines = String(text == null ? '' : text).split(/\r?\n/);
+  const out = []; let inList = false;
+  lines.forEach(line => {
+    if (/^\s*[-*]\s+/.test(line)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + inline(line.replace(/^\s*[-*]\s+/, '')) + '</li>');
+      return;
+    }
+    if (inList) { out.push('</ul>'); inList = false; }
+    if (/^###\s+/.test(line)) out.push('<h4>' + inline(line.replace(/^###\s+/, '')) + '</h4>');
+    else if (/^##\s+/.test(line)) out.push('<h3>' + inline(line.replace(/^##\s+/, '')) + '</h3>');
+    else if (/^#\s+/.test(line)) out.push('<h2>' + inline(line.replace(/^#\s+/, '')) + '</h2>');
+    else if (/^>\s?/.test(line)) out.push('<blockquote>' + inline(line.replace(/^>\s?/, '')) + '</blockquote>');
+    else if (!line.trim()) out.push('<div style="height:4px"></div>');
+    else out.push('<div>' + inline(line) + '</div>');
+  });
+  if (inList) out.push('</ul>');
+  return out.join('');
+}
+
+/* ============ 右侧视图切换 ============ */
+function switchTab(name) {
+  state.tab=name;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
+$('themeBtn').onclick=()=>{
+  const next=state.config.theme==='dark'?'light':'dark';
+  state.config.theme=next; localStorage.setItem(STORE,JSON.stringify(state.config)); applyTheme(next);
+};
+$('bgColor').oninput=e=>{
+  state.config.bgColor=e.target.value; applyTheme(state.config.theme);
+  localStorage.setItem(STORE,JSON.stringify(state.config));
+};
+$('settingsBtn').onclick=openSettings;
+
+/* ============ 调用轨迹 ============ */
+function addTrace(name, service, args) {
+  const t={id:Date.now()+Math.random(), start:Date.now(), name, service, args, status:'running', detail:'', ms:0, time:new Date().toLocaleTimeString()};
+  state.traces.unshift(t); renderTraces(); return t;
+}
+function finishTrace(t, status, detail) {
+  t.status=status; t.detail=detail||''; t.ms=Date.now()-t.start; renderTraces();
+}
+function renderTraces() {
+  $('traceCount').textContent=state.traces.length;
+  if(!state.traces.length){ $('traceList').innerHTML='<div class="placeholder">暂无调用记录。助手每次调用工具都会记录服务类型、参数、状态与耗时。</div>'; return; }
+  $('traceList').innerHTML=state.traces.map(t=>{
+    const cls=t.service==='web'?'web':(t.service==='subway'?'subway':'');
+    const label=t.service==='web'?'Web服务':(t.service==='subway'?'地铁图JS API':'JS API 2.0');
+    return `<div class="trace-card"><div class="trace-top"><span class="tag ${cls}">${label}</span><code>${esc(t.name)}</code><span class="trace-state ${t.status}">${t.status==='done'?'完成':(t.status==='error'?'失败':'执行中')}</span><span style="color:var(--muted)">${esc(t.time)} · ${t.ms}ms</span></div><div class="trace-args">参数：${esc(JSON.stringify(t.args))}</div>${t.detail?`<div class="trace-detail">${esc(t.detail)}</div>`:''}</div>`;
+  }).join('');
+}
+$('btnClearTrace').onclick=()=>{ state.traces=[]; renderTraces(); };
+
+/* ============ 高德 Web 服务（JSONP 优先，fetch 兜底） ============ */
+function jsonp(path, params) {
+  return new Promise((resolve,reject)=>{
+    const cb='__amapCb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const all=Object.assign({},params,{callback:cb,platform:'JS'});
+    const u=new URL('https://restapi.amap.com'+path);
+    Object.keys(all).forEach(k=>{ if(all[k]!==undefined && all[k]!==null && all[k]!=='') u.searchParams.set(k,all[k]); });
+    const s=document.createElement('script');
+    let done=false;
+    const timer=setTimeout(()=>finish(new Error('高德 Web 服务请求超时')),14000);
+    function finish(err,data){ if(done)return; done=true; clearTimeout(timer); delete window[cb]; s.remove(); err?reject(err):resolve(data); }
+    window[cb]=data=>finish(null,data);
+    s.onerror=()=>finish(new Error('高德 Web 服务请求失败'));
+    s.src=u.toString(); document.head.appendChild(s);
+  });
+}
+function amapErrorHint(info, code) {
+  const text=String(info||''); const c=String(code||'');
+  const rules=[
+    ['10001','Key 无效：请检查是否把 Web 服务 Key 与 JS API Key 混用，或 Key 是否已启用对应服务。'],
+    ['10002','服务不可用：请确认该 Key 已开通此接口，稍后重试。'],
+    ['10003','当日调用量超限：请在高德控制台查看配额或明日再试。'],
+    ['10004','调用过于频繁：请降低请求频率后重试。'],
+    ['10005','IP 白名单限制：请把当前网络出口 IP 加入 Key 的 IP 白名单，或关闭 IP 限制。'],
+    ['10006','域名白名单限制：本机 file:// 无域名，请在控制台关闭域名限制或改用本地浏览器直开。'],
+    ['10007','平台不匹配：该 Key 的平台类型与接口不符，请为 Web 服务单独创建 Key。'],
+    ['10008','安全密钥错误：JS API Key 需要配套的 securityJsCode，请核对后保存。'],
+    ['10009','绑定 IP 数量超限：请减少 Key 绑定的 IP 数量。'],
+    ['10010','请求参数不合法：请检查地点、坐标、城市等参数格式。'],
+    ['10011','缺少必填参数：请补全起点、终点、城市或 location 后再试。'],
+    ['10012','参数格式错误：经纬度请用“经度,纬度”，坐标小数不超过 6 位。'],
+    ['20000','服务未开通：请在高德控制台为 Key 开通对应服务。']
+  ];
+  const hit=rules.find(r=>r[0]===c) || rules.find(r=>text.includes(r[0]));
+  return hit ? hit[1] : '';
+}
+async function amapWeb(path, params) {
+  if(!state.config.wsKey) throw new Error('未配置高德 Web 服务 Key');
+  const p=Object.assign({key:state.config.wsKey,output:'JSON'},params);
+  let data;
+  try { data=await jsonp(path,p); }
+  catch(e) {
+    const u=new URL('https://restapi.amap.com'+path);
+    Object.keys(p).forEach(k=>{ if(p[k]!=='' && p[k]!=null) u.searchParams.set(k,p[k]); });
+    const r=await fetch(u.toString());
+    if(!r.ok) throw new Error('高德 Web 服务 HTTP '+r.status);
+    data=await r.json();
+  }
+  if(!data || !(data.status==='1' || data.errcode===0)){
+    const info=(data && (data.info || data.errmsg)) || '高德 Web 服务返回失败';
+    const hint=amapErrorHint(info,data && data.infocode);
+    throw new Error(info+(hint?'（'+hint+'）':''));
+  }
+  return data;
+}
+async function ipLocate(ip) {
+  const raw=String(ip||'').trim();
+  const isIPv6=raw.includes(':');
+  const queryIp=isIPv6 ? '' : raw;
+  const d=await amapWeb('/v3/ip',{ip:queryIp});
+  const r={province:d.province||'',city:d.city||'',adcode:d.adcode||'',rectangle:d.rectangle||'',info:d.info||'',ip:raw||'',queryIp:queryIp||'(请求来源IP)',ipv6Fallback:isIPv6,source:'高德 Web 服务 v3/ip',time:new Date().toLocaleString()};
+  if(isIPv6) r.info=(r.info?r.info+'；':'')+'IPv6 不支持，已降级为请求来源 IP 定位';
+  if(r.adcode){
+    try{ const g=await geocode(r.city||r.province); state.lastLocation=g.location; }catch(e){}
+  }
+  return r;
+}
+async function geocode(address, city) {
+  const d=await amapWeb('/v3/geocode/geo',{address,city:city||''});
+  const g=d.geocodes && d.geocodes[0];
+  if(!g) throw new Error('未找到地址：'+address);
+  const arr=String(g.location||'').split(',');
+  return {location:[parseFloat(arr[0]),parseFloat(arr[1])], address:g.formatted_address||address, adcode:g.adcode||'', city:g.city||''};
+}
+async function reverseGeocode(location) {
+  const loc=Array.isArray(location)?location.join(','):String(location);
+  const d=await amapWeb('/v3/geocode/regeo',{location:loc,radius:1000,extensions:'base'});
+  const r=d.regeocode||{};
+  return {address:r.formatted_address||'', adcode:(r.addressComponent&&r.addressComponent.adcode)||'', location:loc, source:'高德 Web 服务 v3/geocode/regeo'};
+}
+async function districtAdcode(city) {
+  if(/^\d{4,6}$/.test(String(city))) return String(city);
+  const g=await geocode(String(city)); return g.adcode;
+}
+async function placeSearch(keyword, around, city, radius) {
+  let d;
+  if(around) {
+    const loc=await resolveLocation(around,city);
+    d=await amapWeb('/v3/place/around',{location:loc.join(','),keywords:keyword||'',city:city||'',radius:radius||3000,offset:20,page:1,extensions:'base'});
+  } else {
+    if(!keyword) throw new Error('请提供关键词或周边检索的中心点');
+    d=await amapWeb('/v3/place/text',{keywords:keyword,city:city||'',offset:20,page:1,extensions:'base'});
+  }
+  return (d.pois||[]).map(p=>({name:p.name,address:p.address,location:p.location,adcode:p.adcode,type:p.type}));
+}
+async function queryWeather(city, forecast) {
+  let code, cityLoc=null;
+  if(/^\d{6}$/.test(String(city))) code=String(city);
+  else { const g=await geocode(String(city)); code=g.adcode; cityLoc=g.location; }
+  const live=await amapWeb('/v3/weather/weatherInfo',{city:code,extensions:'base'});
+  const l=(live.lives||[])[0]||{};
+  let casts=[];
+  if(forecast){ const fc=await amapWeb('/v3/weather/weatherInfo',{city:code,extensions:'all'}); casts=((fc.forecasts||[])[0]||{}).casts||[]; }
+  const w={city:l.city||'',weather:l.weather||'',temperature:l.temperature||'',winddirection:l.winddirection||'',windpower:l.windpower||'',humidity:l.humidity||'',reporttime:l.reporttime||'',casts:casts.slice(0,4),location:cityLoc,source:'高德 Web 服务 v3/weather/weatherInfo'};
+  if(cityLoc) addMapMarker(cityLoc,w.city||String(city));
+  renderWeatherCard(w);
+  return w;
+}
+function renderWeatherCard(w) {
+  const week=['日','一','二','三','四','五','六'];
+  const fc=w.casts.map(c=>{
+    const d=new Date(c.date); const label=isNaN(d)?(c.date||''):('周'+week[d.getDay()]);
+    return `<div><b>${esc(label)}</b>${esc(c.dayweather||'')}<br>${esc(c.nighttemp||'')}~${esc(c.daytemp||'')}℃</div>`;
+  }).join('');
+  $('weatherCard').innerHTML=`<b>${esc(w.city||'天气')}</b><div class="temp">${esc(w.temperature||'--')}℃ ${esc(w.weather||'')}</div>${esc(w.winddirection||'')}风 ${esc(w.windpower||'')}级 · 湿度 ${esc(w.humidity||'')}%<br>更新：${esc(w.reporttime||'')}${fc?`<div style="display:flex;gap:6px;margin-top:7px;border-top:1px dashed var(--line);padding-top:6px">${fc}</div>`:''}`;
+  $('weatherCard').classList.add('show');
+}
+
+/* ============ 高德 Web 服务路径规划（真实道路轨迹） ============ */
+function parsePolyline(text) {
+  return String(text||'').split(';').map(s=>s.split(',').map(Number))
+    .filter(p=>p.length===2 && isFinite(p[0]) && isFinite(p[1]));
+}
+function thinPoints(points, max) {
+  const arr=points||[]; const limit=Math.max(2,max||40);
+  if(arr.length<=limit) return arr;
+  const out=[]; const step=(arr.length-1)/(limit-1);
+  for(let i=0;i<limit-1;i++) out.push(arr[Math.round(i*step)]);
+  out.push(arr[arr.length-1]); return out;
+}
+function collectPolylines(node, out, depth) {
+  if(depth>12 || !node) return out;
+  if(Array.isArray(node)){ node.forEach(x=>collectPolylines(x,out,depth+1)); return out; }
+  if(typeof node==='object'){
+    Object.keys(node).forEach(k=>{
+      const v=node[k];
+      if((k==='polyline'||k==='path') && typeof v==='string') out.push.apply(out,parsePolyline(v));
+      else if(Array.isArray(v) && v.length===2 && v.every(n=>typeof n==='number')) out.push(v.slice());
+      else collectPolylines(v,out,depth+1);
+    });
+  }
+  return out;
+}
+async function webRoute(origin,destination,mode,city) {
+  const m=['driving','walking','riding','transit'].includes(mode)?mode:'driving';
+  const from=await resolveLocation(origin,city), to=await resolveLocation(destination,city);
+  const o=from.location.join(','), d=to.location.join(',');
+  let data, points=[], distance=0, duration=0, steps=[], source='';
+  if(m==='transit'){
+    data=await amapWeb('/v3/direction/transit/integrated',{origin:o,destination:d,city:city||'',cityd:city||'',extensions:'base'});
+    const t=(data.transits||[])[0];
+    if(!t) throw new Error('未找到公交方案');
+    points=collectPolylines(t,[],0);
+    distance=Number(t.distance)||0; duration=Number(t.duration)||0;
+    steps=(t.segments||[]).map(s=>{
+      const line=s.bus&&s.bus.buslines&&s.bus.buslines[0];
+      return line ? (line.name||line.lineName||'公交线路') : '步行换乘';
+    });
+    source='高德 Web 服务 v3/direction/transit/integrated';
+  } else {
+    const endpoint={driving:'/v3/direction/driving',walking:'/v3/direction/walking',riding:'/v4/direction/bicycling'}[m];
+    data=await amapWeb(endpoint,{origin:o,destination:d,extensions:'base'});
+    const route=(data.route&&data.route.paths&&data.route.paths[0])||(data.data&&data.data.paths&&data.data.paths[0]);
+    if(!route) throw new Error('未找到可用路线');
+    points=[].concat.apply([],(route.steps||[]).map(s=>parsePolyline(s.polyline)));
+    distance=Number(route.distance)||0; duration=Number(route.duration)||0;
+    steps=(route.steps||[]).slice(0,6).map(s=>s.instruction||s.road||'').filter(Boolean);
+    source='高德 Web 服务 '+endpoint;
+  }
+  const label={driving:'驾车',walking:'步行',riding:'骑行',transit:'公交'}[m];
+  const summary=label+'：全程约 '+(distance/1000).toFixed(1)+' 公里，预计 '+Math.round(duration/60)+' 分钟。'+steps.slice(0,3).join(' → ');
+  return {mode:m,from:from.location,to:to.location,points:thinPoints(points,40),rawCount:points.length,distance,duration,steps,source,summary};
+}
+
+/* ============ 高德 JS API 2.0 交互地图 ============ */
+function loadScript(src) {
+  return new Promise((resolve,reject)=>{
+    const s=document.createElement('script'); s.src=src; s.charset='utf-8';
+    s.onload=resolve; s.onerror=()=>reject(new Error('脚本加载失败：'+src));
+    document.head.appendChild(s);
+  });
+}
+async function initMap() {
+  if(!state.config.jsKey || !state.config.securityCode){ setStatus('缺少 JS Key 或安全密钥','error'); toast('请先填写 Web 端 Key 与安全密钥'); return; }
+  if(state.map){ switchTab('interactive'); setStatus('交互地图已就绪','ok'); return; }
+  setStatus('加载 JS API 2.0…','loading');
+  try {
+    window._AMapSecurityConfig={securityJsCode:state.config.securityCode};
+    if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
+    state.AMap=await window.AMapLoader.load({
+      key:state.config.jsKey, version:'2.0',
+      plugins:['AMap.Scale','AMap.ToolBar','AMap.PlaceSearch','AMap.Geocoder','AMap.DistrictSearch','AMap.Driving','AMap.Walking','AMap.Riding','AMap.Transfer']
+    });
+    switchTab('interactive');
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    createMap('2D');
+    setStatus('JS API 2.0 已就绪','ok');
+    toast('交互地图加载完成，已切换到交互地图');
+  } catch(e) {
+    console.error(e); setStatus('地图加载失败，已退回静态地图','error'); switchTab('static'); toast('交互地图加载失败：'+e.message);
+  }
+}
+async function reloadMapEngine() {
+  const oldCity = state.subwayCity;
+  if(state.map){ try{ state.map.destroy(); }catch(e){} state.map=null; }
+  if(state.subway){ try{ state.subway.destroy && state.subway.destroy(); }catch(e){} state.subway=null; }
+  state.AMap=null; state.subwayKey=null; state.overlays=[]; state.mapSelection=null;
+  document.querySelectorAll('script[src*="webapi.amap.com"]').forEach(s=>s.remove());
+  delete window.AMap; delete window.AMapLoader; delete window._AMapSecurityConfig;
+  delete window.subway; delete window.__amapSubwayReady;
+  $('mapMode').textContent='未初始化';
+  if(state.config.jsKey && state.config.securityCode){
+    setStatus('正在热重载 JS API…','loading');
+    await initMap();
+    if(oldCity){ try{ await loadSubway(oldCity); }catch(e){} }
+  } else {
+    setStatus('未配置 JS API','error');
+    switchTab('static');
+  }
+}
+function createMap(mode) {
+  const AMap=state.AMap;
+  if(!AMap) throw new Error('JS API 2.0 尚未加载');
+  if($('view-interactive').classList.contains('active')===false) switchTab('interactive');
+  if(state.map){ try{ state.map.destroy(); }catch(e){} }
+  state.viewMode=mode; $('mapMode').textContent='当前：'+mode;
+  state.map=new AMap.Map('interactiveMap',{
+    viewMode:mode, zoom:12, center:[116.397428,39.90923],
+    resizeEnable:true, dragEnable:true, zoomEnable:true
+  });
+  if(AMap.Scale) state.map.addControl(new AMap.Scale());
+  if(AMap.ToolBar) state.map.addControl(new AMap.ToolBar({position:'RT',locate:false}));
+  state.map.on('click',e=>{
+    state.mapSelection=[e.lnglat.getLng(),e.lnglat.getLat()];
+    $('selCoord').textContent=state.mapSelection.join(', ');
+    $('selectionCard').classList.add('show');
+    drawSelection();
+  });
+  state.overlays=[];
+  drawSelection();
+  if(state.map.resize) state.map.resize();
+}
+function ensurePlugin(name) {
+  return new Promise((resolve,reject)=>{
+    const AMap=state.AMap;
+    if(!AMap) return reject(new Error('JS API 2.0 尚未加载'));
+    if(AMap[name]) return resolve(AMap[name]);
+    if(typeof AMap.plugin!=='function') return reject(new Error(name+' 插件不可用'));
+    AMap.plugin(name,()=>{
+      if(AMap[name]) resolve(AMap[name]);
+      else reject(new Error(name+' 插件加载失败'));
+    });
+  });
+}
+function addMapMarker(location, title) {
+  if(!state.map) return;
+  const AMap=state.AMap;
+  if(!AMap || !AMap.Marker) return;
+  const m=new AMap.Marker({position:location,title:title||''});
+  state.map.add(m); state.overlays.push(m);
+  if(state.map.setZoomAndCenter) state.map.setZoomAndCenter(13,location);
+}
+function setViewMode(mode) {
+  if(!state.map) throw new Error('交互地图未初始化');
+  if(typeof state.map.setViewMode==='function') state.map.setViewMode(mode);
+  else createMap(mode);
+  state.viewMode=mode; $('mapMode').textContent='当前：'+mode;
+}
+function clearMapOverlays() {
+  if(!state.map) return;
+  state.map.clearMap(); state.overlays=[]; drawSelection();
+}
+function drawSelection() {
+  if(!state.map || !state.mapSelection) return;
+  if(!state.AMap || !state.AMap.Marker) return;
+  const m=new state.AMap.Marker({position:state.mapSelection,title:'地图选点'});
+  state.map.add(m); state.overlays.push(m);
+}
+function markPoints(points) {
+  if(!state.map) throw new Error('交互地图未初始化');
+  if(!state.AMap || !state.AMap.Marker) throw new Error('AMap.Marker 不可用');
+  clearMapOverlays();
+  points.forEach((p,i)=>{
+    const pos=Array.isArray(p)?p:[p.lng,p.lat];
+    const m=new state.AMap.Marker({position:pos,title:p.name||'',label:{content:String(i+1),direction:'top'}});
+    state.map.add(m); state.overlays.push(m);
+  });
+  if(state.overlays.length && state.map.setFitView) state.map.setFitView(state.overlays);
+}
+function routeSummary(result, mode) {
+  if(mode==='transit'){
+    const t=(result.transits||[])[0];
+    if(!t) return '未找到可用公交方案';
+    const segs=(t.segments||[]).map(s=>{
+      const line=s.transit&&(s.transit.name||s.transit.lineName);
+      return line?`${line}（${s.transit.via_num||0}站）`:'步行';
+    }).join(' → ');
+    return `公交：约 ${Math.round(t.duration/60)} 分钟，${(t.distance/1000).toFixed(1)} 公里。路线：${segs}`;
+  }
+  const r=(result.routes||[])[0];
+  if(!r) return '未找到可用路线';
+  const label=mode==='driving'?'驾车':(mode==='walking'?'步行':'骑行');
+  const steps=(r.steps||[]).slice(0,5).map((s,i)=>`${i+1}. ${s.instruction||s.road||'继续前行'}`).join('\n');
+  return `${label}：${(r.distance/1000).toFixed(1)} 公里，约 ${Math.round(r.duration/60)} 分钟。\n关键步骤：\n${steps}`;
+}
+function planRoute(origin,destination,mode,city) {
+  if(!state.map){
+    return webRoute(origin,destination,mode,city).then(r=>
+      r.summary+'\n来源：'+r.source+'\n真实道路轨迹点：'+r.points.length+' 个（已抽稀至 40 点以内）');
+  }
+  return new Promise(async (resolve,reject)=>{
+    try {
+      const from=await resolveLocation(origin,city), to=await resolveLocation(destination,city);
+      switchTab('interactive');
+      const AMap=state.AMap;
+      const pluginName=mode==='walking'?'AMap.Walking':mode==='riding'?'AMap.Riding':mode==='transit'?'AMap.Transfer':'AMap.Driving';
+      await ensurePlugin(pluginName);
+      clearMapOverlays();
+      let planner;
+      if(mode==='walking') planner=new AMap.Walking({map:state.map});
+      else if(mode==='riding') planner=new AMap.Riding({map:state.map});
+      else if(mode==='transit') planner=new AMap.Transfer({city:city||'',map:state.map,policy:AMap.TransferPolicy?AMap.TransferPolicy.LEAST_TIME:0});
+      else planner=new AMap.Driving({map:state.map,policy:AMap.DrivingPolicy?AMap.DrivingPolicy.LEAST_TIME:0});
+      planner.search(from,to,(status,result)=>{
+        if(status==='complete'){
+          if(state.map.setFitView) state.map.setFitView();
+          resolve(routeSummary(result,mode)+'\n来源：高德 JS API 2.0 路线规划');
+        }
+        else reject(new Error((result&&result.info)||'路线规划失败'));
+      });
+    } catch(e){ reject(e); }
+  });
+}
+
+/* ============ 静态地图 ============ */
+async function staticMap(location, zoom, markers, traffic, origin, destination, mode, pathPoints) {
+  if(!state.config.wsKey) throw new Error('未配置高德 Web 服务 Key');
+  let center=null, points=[];
+  if(Array.isArray(pathPoints) && pathPoints.length) points=pathPoints;
+  else if(typeof pathPoints==='string') points=parsePolyline(pathPoints);
+  if(!points.length && origin && destination){
+    try {
+      const r=await webRoute(origin,destination,mode||'driving');
+      points=r.points;
+      if(!location) center=points[Math.floor(points.length/2)]||r.from;
+      if(!markers) markers='mid,0x059669,A:'+r.from.join(',')+'|mid,0xDC2626,B:'+r.to.join(',');
+    } catch(e) {
+      points=[];
+    }
+  }
+  if(location) center=await resolveLocation(location);
+  else if(!center && state.mapSelection) center=state.mapSelection;
+  else if(!center && state.lastLocation) center=state.lastLocation;
+  else if(!center) center=await resolveLocation('北京');
+  switchTab('static');
+  const box=$('view-static').querySelector('.view-body');
+  const w=Math.max(320,Math.min(1024,Math.floor(box.clientWidth||720)-28));
+  const h=Math.max(280,Math.min(1024,Math.floor(box.clientHeight||520)-28));
+  const u=new URL('https://restapi.amap.com/v3/staticmap');
+  u.searchParams.set('key',state.config.wsKey);
+  u.searchParams.set('size',w+'*'+h);
+  u.searchParams.set('scale','1');
+  if(center){ u.searchParams.set('location',center.join(',')); u.searchParams.set('zoom',String(zoom||12)); }
+  if(traffic) u.searchParams.set('traffic','1');
+  if(markers) u.searchParams.set('markers',markers);
+  let drawn=0;
+  if(points.length>=2){
+    const thin=thinPoints(points,40).map(p=>p.join(',')).join(';');
+    u.searchParams.set('paths','6,0x2563EB,0.9,,:'+thin);
+    drawn=thin.split(';').length;
+  }
+  $('staticTip').textContent='正在加载高德静态地图…';
+  const img=$('staticImg');
+  await new Promise((resolve,reject)=>{
+    let done=false;
+    const timer=setTimeout(()=>finish(new Error('静态地图图片加载超时')),15000);
+    function finish(err){ if(done)return; done=true; clearTimeout(timer); err?reject(err):resolve(); }
+    img.onload=()=>finish(null); img.onerror=()=>finish(new Error('静态地图图片加载失败：请检查 Web 服务 Key 是否开通静态地图、配额是否充足，或坐标/zoom 是否合法'));
+    img.src=u.toString();
+  });
+  const tip='来源：高德 Web 服务 v3/staticmap · 中心 '+center.join(', ')+
+    (drawn?' · 真实道路轨迹 '+drawn+' 点（fillcolor 留空，未闭合）':' · 未绘制轨迹');
+  $('staticTip').textContent=tip;
+  return {location:center,zoom:zoom||12,size:w+'*'+h,pathPoints:drawn,source:'高德 Web 服务 v3/staticmap',url:u.toString().replace(state.config.wsKey,'***')};
+}
+
+/* ============ 地铁图 JS API ============ */
+async function loadSubway(city) {
+  if(!state.config.jsKey) throw new Error('未配置高德 Web 端 JS API Key');
+  const adcode=await districtAdcode(String(city||'北京'));
+  const code=String(adcode).slice(0,4);
+  if(!window.subway || state.subwayKey!==state.config.jsKey) {
+    await new Promise((resolve,reject)=>{
+      window.__amapSubwayReady=()=>resolve();
+      const s=document.createElement('script');
+      s.src='https://webapi.amap.com/subway?v=1.0&key='+encodeURIComponent(state.config.jsKey)+'&callback=__amapSubwayReady';
+      s.onerror=()=>reject(new Error('地铁图 JS API 脚本加载失败'));
+      document.head.appendChild(s);
+    });
+    state.subwayKey=state.config.jsKey;
+  }
+  switchTab('subway');
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  if(state.subway) { try{ state.subway.destroy && state.subway.destroy(); }catch(e){} }
+  state.subwayCity=String(city||'北京');
+  if(typeof window.subway!=='function') throw new Error('官方 subway 全局函数不可用');
+  state.subway=window.subway('subwayMap',{adcode:code,theme:'colorful'});
+  let done=false;
+  if(state.subway && state.subway.event && typeof state.subway.event.on==='function'){
+    await new Promise(resolve=>{
+      state.subway.event.on('subway.complete',()=>{ done=true; resolve(); });
+      setTimeout(resolve,8000);
+    });
+  }
+  return {city:state.subwayCity,adcode:code,source:'高德地铁图 JS API',message:(done?'已加载':'已发起加载（等待 subway.complete）')+state.subwayCity+'地铁图（数据来自高德地铁图接口）'};
+}
+
+/* ============ 地点解析与工具分发 ============ */
+async function resolveLocation(input, city) {
+  const s=String(input||'').trim();
+  if(!s) throw new Error('缺少地点参数');
+  if(/^-?\d+(\.\d+)?\s*[,，]\s*-?\d+(\.\d+)?$/.test(s)) return s.split(/[,，]/).map(Number);
+  if(/我的位置|当前位置|定位/.test(s)) { if(!state.lastLocation) throw new Error('尚未获取位置，请先调用 IP 定位'); return state.lastLocation; }
+  if(/地图选点|选点|这里|该点/.test(s)) { if(!state.mapSelection) throw new Error('请先在交互地图上点击选择位置'); return state.mapSelection; }
+  if(s==='起点'||s==='终点'){ const p=s==='起点'?state.routeDraft.origin:state.routeDraft.destination; if(!p) throw new Error('尚未设置'+s+'，请先在地图上点击并设置'); return p; }
+  const g=await geocode(s,city); return g.location;
+}
+async function executeTool(name,args) {
+  switch(name) {
+    case 'ip_locate': {
+      const r=await ipLocate(args.ip);
+      if(state.lastLocation) addMapMarker(state.lastLocation,r.city||r.province||'IP 定位');
+      return JSON.stringify(r);
+    }
+    case 'geocode_address': {
+      const r=await geocode(args.address,args.city);
+      addMapMarker(r.location,args.address);
+      return JSON.stringify(Object.assign(r,{source:'高德 Web 服务 v3/geocode/geo'}));
+    }
+    case 'reverse_geocode': {
+      const loc=await resolveLocation(args.location,args.city);
+      const r=await reverseGeocode(loc);
+      addMapMarker(loc,r.address||'逆地理编码'); return JSON.stringify(r);
+    }
+    case 'search_places': {
+      const pois=await placeSearch(args.keyword,null,args.city,args.radius);
+      if(state.map && pois.length) markPoints(pois);
+      return JSON.stringify({total:pois.length,places:pois,source:'高德 Web 服务 v3/place/text'});
+    }
+    case 'search_nearby': {
+      const pois=await placeSearch(args.keyword||'',args.around,args.city,args.radius);
+      if(state.map && pois.length) markPoints(pois);
+      return JSON.stringify({total:pois.length,places:pois,source:'高德 Web 服务 v3/place/around'});
+    }
+    case 'plan_route': {
+      const mode=['driving','walking','riding','transit'].includes(args.mode)?args.mode:'driving';
+      return await planRoute(args.origin,args.destination,mode,args.city);
+    }
+    case 'query_weather': {
+      const w=await queryWeather(String(args.city||'北京'),!!args.forecast);
+      const lines=[`${w.city}：${w.weather}，${w.temperature}℃，${w.winddirection}风 ${w.windpower}级，湿度 ${w.humidity}%（${w.reporttime}）`];
+      w.casts.forEach(c=>lines.push(`${c.date} 周${c.week}：${c.dayweather}/${c.nightweather}，${c.nighttemp}~${c.daytemp}℃`));
+      lines.push('来源：'+w.source); return lines.join('\n');
+    }
+    case 'show_static_map': {
+      const r=await staticMap(args.location,args.zoom,args.markers,args.traffic,
+        args.origin,args.destination,args.mode||'driving',args.path);
+      addMapMarker(r.location,'静态地图中心');
+      return JSON.stringify(r);
+    }
+    case 'web_route': {
+      const r=await webRoute(args.origin,args.destination,args.mode||'driving',args.city);
+      return JSON.stringify({mode:r.mode,distance_m:r.distance,duration_s:r.duration,
+        points:r.points.length,rawPoints:r.rawCount,steps:r.steps,source:r.source,summary:r.summary});
+    }
+    case 'show_interactive_map': {
+      if(!state.map) throw new Error('交互地图未初始化');
+      const action=args.action||'focus';
+      switch(action){
+        case 'clear': clearMapOverlays(); break;
+        case '2d': setViewMode('2D'); break;
+        case '3d': setViewMode('3D'); break;
+        case 'mark': { const p=await resolveLocation(args.location,args.city); markPoints([p]); break; }
+        default: { const p=await resolveLocation(args.location||'北京',args.city); state.map.setZoomAndCenter(Number(args.zoom)||14,p); }
+      }
+      switchTab('interactive');
+      return JSON.stringify({action,source:'高德 JS API 2.0',message:'交互地图已更新'});
+    }
+    case 'show_subway_map': {
+      return JSON.stringify(await loadSubway(args.city||'北京'));
+    }
+    default: throw new Error('未知工具：'+name);
+  }
+}
+
+/* ============ DeepSeek Function Calling ============ */
+const SYSTEM_PROMPT=`你是「出行小助手」，通过 DeepSeek Function Calling 调用高德开放平台工具获取出行数据。
+严格执行以下循环：携带 system 提示词与工具定义请求 DeepSeek → 若收到 tool_calls → 逐个执行工具 → 以 role:"tool" 回填结果 → 再次请求模型，最多 5 轮。
+严禁编造任何实时数据：坐标、经纬度、距离、时长、天气数值、温度、风力、湿度、POI 名称/地址、地铁线路/站点、静态地图内容，必须逐字来自工具返回。若未调用工具或工具失败，回答中不得出现上述具体数据，只能说明无法获取及原因。
+规则：
+1. 凡涉及天气、IP 定位、地址/坐标互转、地点搜索、路线规划、静态地图、交互地图、地铁图，必须调用工具，禁止凭记忆回答。
+2. 工具失败时必须如实说明失败原因，不得猜测或补造数据。
+3. 起点/终点可用地点名、经纬度、我的位置、地图选点、起点、终点（用户可先在交互地图点击选点并设置起终点）。
+4. 出行方式：driving 驾车、walking 步行、riding 骑行、transit 公交。用户未指定方式时，必须先根据工具返回的真实距离推荐：2 公里内优先步行，2-8 公里优先骑行，8 公里以上优先驾车或公交；推荐理由只能引用工具返回的真实距离/时长，不得猜测。
+5. 回答必须使用 Markdown：用标题、列表、加粗组织，代码块仅放坐标或参数；简洁列出关键数据并说明数据来源（高德 Web 服务 / JS API 2.0 / 地铁图 JS API）。
+6. 密钥只存在前端内存与 localStorage，不得在回答中复述任何密钥。`;
+const TOOLS=[
+  {type:'function',function:{name:'ip_locate',description:'通过 IP 查询所在省份、城市、adcode。使用高德 Web 服务 API。',parameters:{type:'object',properties:{ip:{type:'string',description:'IPv4 地址，可选；不传则使用请求客户端 IP'}}}}},
+  {type:'function',function:{name:'geocode_address',description:'地理编码：把地址/地点名转成经纬度。使用高德 Web 服务 API。',parameters:{type:'object',properties:{address:{type:'string',description:'地址或地点名称'},city:{type:'string',description:'限定城市，可选'}},required:['address']}}},
+  {type:'function',function:{name:'reverse_geocode',description:'逆地理编码：把经纬度转成地址。使用高德 Web 服务 API。',parameters:{type:'object',properties:{location:{type:'string',description:'经纬度 lng,lat 或地点名/我的位置/地图选点'},city:{type:'string',description:'限定城市，可选'}},required:['location']}}},
+  {type:'function',function:{name:'search_places',description:'关键字搜索 POI，并在交互地图标注。使用高德 Web 服务 API。',parameters:{type:'object',properties:{keyword:{type:'string',description:'搜索关键词，如“天安门附近的咖啡馆”'},city:{type:'string',description:'城市，可选'}},required:['keyword']}}},
+  {type:'function',function:{name:'search_nearby',description:'周边搜索 POI，并在交互地图标注。使用高德 Web 服务 API。',parameters:{type:'object',properties:{around:{type:'string',description:'中心点，如 116.397,39.909 或“我的位置”“地图选点”'},keyword:{type:'string',description:'筛选关键词，可选'},radius:{type:'number',description:'搜索半径（米），默认3000'},city:{type:'string',description:'城市，可选'}},required:['around']}}},
+  {type:'function',function:{name:'plan_route',description:'规划驾车/步行/骑行/公交路线并绘制在交互地图。使用高德 JS API 2.0。',parameters:{type:'object',properties:{origin:{type:'string',description:'起点'},destination:{type:'string',description:'终点'},mode:{type:'string',enum:['driving','walking','riding','transit']},city:{type:'string',description:'公交规划城市，可选'}},required:['origin','destination']}}},
+  {type:'function',function:{name:'web_route',description:'用高德 Web 服务规划驾车/步行/骑行/公交路线，返回真实道路轨迹点（≤40）与距离时长；只给起终点时用于补全真实轨迹。',parameters:{type:'object',properties:{origin:{type:'string',description:'起点'},destination:{type:'string',description:'终点'},mode:{type:'string',enum:['driving','walking','riding','transit']},city:{type:'string',description:'城市，可选'}},required:['origin','destination']}}},
+  {type:'function',function:{name:'query_weather',description:'查询城市实况天气与未来预报。使用高德 Web 服务 API。',parameters:{type:'object',properties:{city:{type:'string',description:'城市名或 6 位 adcode'},forecast:{type:'boolean',description:'是否需要未来预报'}},required:['city']}}},
+  {type:'function',function:{name:'show_static_map',description:'生成高德静态地图图片。若只给 origin/destination，会先调用 Web 服务补全真实道路轨迹；补全失败则不画折线。',parameters:{type:'object',properties:{location:{type:'string',description:'中心点，地点名或经纬度'},zoom:{type:'number',description:'缩放级别 1-17，默认12'},markers:{type:'string',description:'标注参数，如 mid,0xFF0000,A:lng,lat'},traffic:{type:'boolean',description:'是否显示实时路况'},origin:{type:'string',description:'起点（与 destination 同用可补全轨迹）'},destination:{type:'string',description:'终点'},mode:{type:'string',enum:['driving','walking','riding','transit'],description:'补全轨迹的出行方式'},path:{type:'string',description:'可选，已有的 lng,lat;lng,lat 轨迹，将抽稀到 40 点'}}}}},
+  {type:'function',function:{name:'show_interactive_map',description:'控制高德 JS API 2.0 交互地图：聚焦、标注、清空、切换 2D/3D。',parameters:{type:'object',properties:{action:{type:'string',enum:['focus','mark','clear','2d','3d']},location:{type:'string',description:'聚焦或标注的位置'},zoom:{type:'number',description:'聚焦缩放级别'},city:{type:'string',description:'限定城市，可选'}}}}},
+  {type:'function',function:{name:'show_subway_map',description:'加载并显示城市地铁图。使用高德地铁图 JS API。',parameters:{type:'object',properties:{city:{type:'string',description:'城市名，如北京、上海'}},required:['city']}}}
+];
+function resetChat() {
+  state.messages=[{role:'system',content:SYSTEM_PROMPT}];
+  $('chat').innerHTML='';
+  addMessage('assistant','你好，我是出行小助手。请点击右上角“配置”填入 DeepSeek Key、高德 Web 服务 Key、高德 Web 端 JS API Key 与安全密钥并保存。所有实时数据都来自高德接口，我不会编造天气、路线或位置。');
+}
+function saveSession() {
+  try {
+    sessionStorage.setItem('travel-assistant-session', JSON.stringify({
+      messages:state.messages.filter(m=>m.role!=='system'), traces:state.traces
+    }));
+  } catch(e) {}
+}
+function restoreSession() {
+  try {
+    const raw=sessionStorage.getItem('travel-assistant-session'); if(!raw) return;
+    const saved=JSON.parse(raw);
+    (saved.messages||[]).forEach(m=>{
+      state.messages.push(m);
+      if(m.role==='user'||m.role==='assistant') addMessage(m.role,m.content||'');
+    });
+    state.traces=saved.traces||[]; renderTraces();
+    sessionStorage.removeItem('travel-assistant-session');
+  } catch(e) {}
+}
+async function callDeepSeek() {
+  const body={model:state.config.model||'deepseek-flash',messages:state.messages,tools:TOOLS,tool_choice:'auto',stream:false,temperature:0.3,thinking:{type:'disabled'}};
+  const send=()=>fetch('https://api.deepseek.com/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+state.config.deepseekKey},body:JSON.stringify(body),signal:state.abort?state.abort.signal:undefined});
+  let res=await send();
+  if(res.status===400){ delete body.thinking; res=await send(); }
+  if(!res.ok){ let d=''; try{ d=(await res.json()).error?.message||''; }catch(e){} throw new Error(`DeepSeek API ${res.status}${d?'：'+d:''}`); }
+  const json=await res.json();
+  const msg=json.choices&&json.choices[0]&&json.choices[0].message;
+  if(!msg) throw new Error('DeepSeek 返回格式异常');
+  return msg;
+}
+async function runAgent(text) {
+  if(state.busy) return;
+  if(!state.config.deepseekKey){ addMessage('assistant','请先在“配置”中填写 DeepSeek API Key 并保存。'); return; }
+  if(!state.config.wsKey){ addMessage('assistant','请先配置高德 Web 服务 Key，实时数据查询依赖该 Key。'); return; }
+  state.busy=true; $('btnSend').disabled=true; $('btnStop').style.display=''; state.abort=new AbortController();
+  state.messages.push({role:'user',content:text}); addMessage('user',text);
+  let typing=addMessage('assistant','<span class="typing"><i></i><i></i><i></i></span>',true);
+  try {
+    for(let round=0;round<5;round++){
+      const msg=await callDeepSeek(); state.messages.push(msg);
+      const calls=msg.tool_calls||[];
+      if(calls.length){
+        for(const call of calls){
+          let args={}; try{ args=JSON.parse(call.function.arguments||'{}'); }catch(e){}
+          const webTools=['query_weather','ip_locate','geocode_address','reverse_geocode','search_places','search_nearby','show_static_map','web_route'];
+          const service=webTools.includes(call.function.name)?'web':(call.function.name==='show_subway_map'?'subway':'js');
+          const trace=addTrace(call.function.name,service,args);
+          try{
+            const result=await executeTool(call.function.name,args);
+            state.messages.push({role:'tool',tool_call_id:call.id,content:result});
+            finishTrace(trace,'done',String(result).slice(0,1000));
+          }catch(e){
+            state.messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify({error:e.message})});
+            finishTrace(trace,'error',e.message);
+          }
+        }
+        const next=addMessage('assistant','<span class="typing"><i></i><i></i><i></i></span>',true);
+        typing.replaceWith(next); typing=next; continue;
+      }
+      typing.replaceWith(addMessage('assistant',msg.content||'（模型未返回内容）')); return;
+    }
+    typing.replaceWith(addMessage('assistant','已执行最多 5 轮工具调用仍未完成，已停止。请简化问题再试。'));
+  }catch(e){
+    typing.replaceWith(addMessage('assistant',e.name==='AbortError'?'已停止生成。':'出错了：'+e.message));
+  }finally{
+    state.busy=false; state.abort=null; $('btnSend').disabled=false; $('btnStop').style.display='none'; $('chat').scrollTop=$('chat').scrollHeight;
+  }
+}
+function addMessage(role,content,raw=false){
+  const el=document.createElement('div'); el.className='msg '+role;
+  const av=document.createElement('div'); av.className='avatar'; av.textContent=role==='user'?'我':'行';
+  const b=document.createElement('div'); b.className='bubble'; b.innerHTML=raw?content:md(content);
+  el.append(av,b); $('chat').appendChild(el); $('chat').scrollTop=$('chat').scrollHeight; return el;
+}
+
+/* ============ 事件 ============ */
+$('btnSaveSettings').onclick=saveFromModal;
+$('btnCancelSettings').onclick=closeSettings;
+$('btnCloseSettings').onclick=closeSettings;
+$('settingsMask').onclick=e=>{ if(e.target===$('settingsMask')) closeSettings(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSettings(); });
+$('btnSend').onclick=()=>{ const v=$('input').value.trim(); if(!v)return; $('input').value=''; runAgent(v); };
+$('btnStop').onclick=()=>{ if(state.abort) state.abort.abort(); };
+$('input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); $('btnSend').click(); } });
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ if(!state.busy) runAgent(c.dataset.q); });
+$('btn2D').onclick=()=>{ try{ setViewMode('2D'); toast('已切换 2D'); }catch(e){ toast(e.message); } };
+$('btn3D').onclick=()=>{ try{ setViewMode('3D'); toast('已切换 3D'); }catch(e){ toast(e.message); } };
+$('btnFitMap').onclick=()=>{ if(state.map && state.map.setFitView){ state.map.setFitView(); toast('已适应视野'); } else toast('地图未初始化'); };
+$('btnClearMap').onclick=()=>{ clearMapOverlays(); toast('已清空覆盖物'); };
+$('btnSetOrigin').onclick=()=>{ state.routeDraft.origin=state.mapSelection; toast('已设为起点，可问“从起点到终点怎么走”'); };
+$('btnSetDest').onclick=()=>{ state.routeDraft.destination=state.mapSelection; toast('已设为终点，可问“从起点到终点怎么走”'); };
+
+loadConfig(); resetChat(); renderTraces(); restoreSession();
+if(state.config.jsKey && state.config.securityCode) initMap();
+</script>
+<script src="voice-overlay.js"></script>
+</body>
+</html>
