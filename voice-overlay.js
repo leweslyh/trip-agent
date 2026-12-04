@@ -1,14 +1,14 @@
-/* 通用语音输入补丁：浏览器 SpeechRecognition 优先，失败回退硅基流动转写 */
+/* 通用语音输入补丁：仅显示图标按钮；浏览器语音识别优先，失败回退硅基流动转写 */
 (function () {
   'use strict';
 
   var SF_KEY = 'sk-qxpniwjjoskcakvtjfyjczxtmpqzdnqmppflykdajrwsevcp';
   var SF_BASE = 'https://api.siliconflow.cn/v1';
   var ASR_MODEL = 'FunAudioLLM/SenseVoiceSmall';
+  var ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
 
   var input = null;
   var button = null;
-  var status = null;
   var mode = '';
   var recognition = null;
   var recorder = null;
@@ -22,11 +22,10 @@
     var style = document.createElement('style');
     style.id = 'voice-overlay-style';
     style.textContent =
-      '.voice-overlay-btn{margin-left:6px;padding:5px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f766e;font:12px/1.4 inherit;cursor:pointer;white-space:nowrap}' +
+      '.voice-overlay-btn{margin-left:6px;width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f766e;cursor:pointer;vertical-align:middle;flex:0 0 auto}' +
       '.voice-overlay-btn:hover{border-color:#14b8a6;background:#f0fdfa}' +
       '.voice-overlay-btn.active{background:#dc2626;border-color:#dc2626;color:#fff}' +
-      '.voice-overlay-btn:disabled{opacity:.5;cursor:not-allowed}' +
-      '.voice-overlay-status{margin-left:4px;font-size:11px;color:#64748b}';
+      '.voice-overlay-btn:disabled{opacity:.5;cursor:not-allowed}';
     document.head.appendChild(style);
   }
 
@@ -46,8 +45,8 @@
     if (el.isContentEditable) s += 3;
     if (/input|chat|message|prompt|question|query|ask|user|content/.test(id + ' ' + cls)) s += 3;
     if (/输入|提问|消息|问题|说点|发送|content|message|ask|question/.test(ph)) s += 2;
-    var area = el.getBoundingClientRect().width * el.getBoundingClientRect().height;
-    if (area > 4000) s += 1;
+    var rect = el.getBoundingClientRect();
+    if (rect.width * rect.height > 4000) s += 1;
     return s;
   }
 
@@ -84,15 +83,15 @@
     setValue(prev ? prev + ' ' + value : value);
   }
 
-  function setStatus(text, kind) {
-    if (!status) return;
-    status.textContent = text || '';
-    status.style.color = kind === 'err' ? '#dc2626' : kind === 'ok' ? '#059669' : kind === 'busy' ? '#0f766e' : '#64748b';
+  function setStatus(text) {
+    if (!button) return;
+    var title = text || '语音输入';
+    button.title = title;
+    button.setAttribute('aria-label', title);
   }
 
   function setActive(active) {
     if (!button) return;
-    button.textContent = active ? '停止语音' : '语音输入';
     button.classList.toggle('active', !!active);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
@@ -113,11 +112,11 @@
     recognition = null;
   }
 
-  function finish(statusText, kind) {
+  function finish(statusText) {
     clearRuntime();
     mode = '';
     setActive(false);
-    setStatus(statusText || '', kind);
+    setStatus(statusText || '语音输入');
   }
 
   function startBrowser() {
@@ -133,7 +132,7 @@
     var finalText = '';
     mode = 'browser';
     setActive(true);
-    setStatus('请说话…（浏览器识别）', 'busy');
+    setStatus('浏览器语音识别中');
 
     recognition.onresult = function (event) {
       var interim = '';
@@ -143,21 +142,17 @@
         if (item.isFinal) finalText += text;
         else interim += text;
       }
-      if (finalText || interim) {
-        setValue(finalText + interim);
-        setStatus('识别中：' + (finalText + interim).slice(-32), 'busy');
-      }
+      if (finalText || interim) setValue(finalText + interim);
     };
 
     recognition.onerror = function (event) {
       var code = event && event.error ? event.error : 'unknown';
-      if (code === 'aborted') { finish('', ''); return; }
-      if (code === 'no-speech') { finish('没有听到声音，请重试', 'warn'); return; }
+      if (code === 'aborted') { finish('语音输入已取消'); return; }
+      if (code === 'no-speech') { finish('没有听到声音'); return; }
       if (code === 'not-allowed' || code === 'service-not-allowed') {
-        finish('麦克风权限被拒绝，请允许后重试', 'err');
+        finish('麦克风权限被拒绝');
         return;
       }
-      setStatus('浏览器识别失败，切换语音转写…', 'warn');
       clearRuntime();
       mode = '';
       startRecorder();
@@ -165,11 +160,10 @@
 
     recognition.onend = function () {
       if (mode !== 'browser') return;
-      var ok = !!finalText.trim();
-      finish(ok ? '已识别，可点击发送' : '未识别到内容', ok ? 'ok' : 'warn');
+      finish(finalText.trim() ? '语音识别完成' : '未识别到内容');
     };
 
-    try { recognition.start(); return true; } catch (e) { finish('', ''); return false; }
+    try { recognition.start(); return true; } catch (e) { finish('语音识别启动失败'); return false; }
   }
 
   function pickMime() {
@@ -183,7 +177,7 @@
 
   async function startRecorder() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      finish('当前浏览器不支持语音输入与录音', 'err');
+      finish('当前浏览器不支持语音输入');
       return;
     }
     try {
@@ -191,7 +185,7 @@
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
       });
     } catch (e) {
-      finish('无法访问麦克风：' + (e && e.message ? e.message : '权限被拒绝'), 'err');
+      finish('无法访问麦克风');
       return;
     }
 
@@ -201,27 +195,26 @@
     try {
       recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
     } catch (e) {
-      finish('录音初始化失败', 'err');
+      finish('录音初始化失败');
       return;
     }
     recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    try { recorder.start(250); } catch (e) { finish('录音启动失败', 'err'); return; }
+    try { recorder.start(250); } catch (e) { finish('录音启动失败'); return; }
 
     setActive(true);
-    setStatus('录音中 · 再次点击结束', 'busy');
+    setStatus('录音中，点击结束');
     var started = Date.now();
     clearInterval(timer);
     timer = setInterval(function () {
       if (mode !== 'recording') return;
-      var sec = Math.floor((Date.now() - started) / 1000);
-      setStatus('录音中 ' + sec + 's · 再次点击结束', 'busy');
-      if (sec >= 60) stopRecorder();
+      setStatus('录音中 ' + Math.floor((Date.now() - started) / 1000) + ' 秒');
+      if (Date.now() - started >= 60000) stopRecorder();
     }, 300);
   }
 
   async function transcribe(blob, ext) {
     if (!SF_KEY) throw new Error('尚未配置硅基流动 API Key');
-    if (blob.size > 12 * 1024 * 1024) throw new Error('录音过长，请缩短后重试');
+    if (blob.size > 12 * 1024 * 1024) throw new Error('录音过长');
     var form = new FormData();
     form.append('file', blob, 'voice_' + Date.now() + '.' + ext);
     form.append('model', ASR_MODEL);
@@ -233,15 +226,13 @@
         body: form
       });
     } catch (e) {
-      throw new Error('语音转写请求失败：' + (e && e.message ? e.message : '网络异常'));
+      throw new Error('语音转写请求失败');
     }
     var text = await res.text();
     var data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!res.ok) {
-      var msg = (data && ((data.error && data.error.message) || data.message || data.detail)) || text.slice(0, 160) || ('HTTP ' + res.status);
-      if (res.status === 401) throw new Error('硅基流动 API Key 无效');
-      if (res.status === 402 || res.status === 403) throw new Error('硅基流动账户余额不足：' + msg);
+      var msg = (data && ((data.error && data.error.message) || data.message || data.detail)) || text.slice(0, 120) || ('HTTP ' + res.status);
       throw new Error('语音转写失败：' + msg);
     }
     var result = (data && (data.text || (data.segments && data.segments.map(function (s) { return s.text; }).join('')))) || '';
@@ -254,7 +245,7 @@
     mode = 'transcribing';
     clearInterval(timer);
     setActive(true);
-    setStatus('正在转写语音…', 'busy');
+    setStatus('正在转写语音');
 
     var rec = recorder;
     if (rec && rec.state !== 'inactive') {
@@ -269,20 +260,19 @@
     var ext = type.indexOf('mp4') >= 0 ? 'mp4' : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
     clearRuntime();
 
-    if (!blob.size) { finish('没有录到声音', 'err'); return; }
+    if (!blob.size) { finish('没有录到声音'); return; }
     try {
-      var text = await transcribe(blob, ext);
-      appendValue(text);
-      finish('已转写，可点击发送', 'ok');
+      appendValue(await transcribe(blob, ext));
+      finish('语音转写完成');
     } catch (e) {
-      finish(e && e.message ? e.message : '语音转写失败', 'err');
+      finish(e && e.message ? e.message : '语音转写失败');
     }
   }
 
   function toggle() {
     if (mode === 'recording') { stopRecorder(); return; }
     if (mode === 'browser') {
-      if (recognition) { try { recognition.stop(); } catch (e) { finish('', ''); } }
+      if (recognition) { try { recognition.stop(); } catch (e) { finish('语音输入已取消'); } }
       return;
     }
     if (mode === 'transcribing') return;
@@ -298,17 +288,13 @@
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'voice-overlay-btn';
-    button.textContent = '语音输入';
-    button.title = '浏览器语音识别优先，失败自动调用硅基流动转写';
+    button.innerHTML = ICON;
+    button.title = '语音输入';
+    button.setAttribute('aria-label', '语音输入');
+    button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', toggle);
 
-    status = document.createElement('span');
-    status.className = 'voice-overlay-status';
-    status.textContent = '';
-
-    input.insertAdjacentElement('afterend', status);
     input.insertAdjacentElement('afterend', button);
-    setStatus('浏览器优先 · 可语音输入', '');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
