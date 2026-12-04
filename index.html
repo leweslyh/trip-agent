@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <link rel="icon" href="data:," />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>出行小助手 · DeepSeek × 高德地图</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+  <!-- ==================== 顶栏 ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">行</div>
+      <div class="brand-text">
+        <h1>出行小助手</h1>
+        <p>纯前端 · DeepSeek Function Calling · 高德地图</p>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span class="pill" id="pillAi"><span class="dot"></span><span class="pill-txt">DeepSeek 未配置</span></span>
+      <span class="pill" id="pillRest"><span class="dot"></span><span class="pill-txt">高德服务 Key 未配置</span></span>
+      <span class="pill" id="pillMap"><span class="dot"></span><span class="pill-txt">地图未初始化</span></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn ghost" type="button" id="btnTheme" title="切换深浅主题">深色</button>
+      <button class="btn ghost" type="button" id="btnClear">清空对话</button>
+      <button class="btn primary" type="button" id="btnConfig">配置</button>
+    </div>
+  </header>
+
+  <!-- ==================== 主体 ==================== -->
+  <main class="layout">
+    <!-- ---------- 左：对话 ---------- -->
+    <section class="chat-panel">
+      <div class="chat-scroll" id="chatScroll">
+        <div class="welcome" id="welcome">
+          <span class="hero-badge">FUNCTION CALLING</span>
+          <div class="welcome-hero">
+            <h2>今天想去哪儿？</h2>
+            <p>我会真实调用高德接口取数据：定位、地理编码、POI 搜索、路径规划、天气、静态地图、交互地图与地铁图。没有工具返回的数据，我不会编造。</p>
+          </div>
+
+          <div class="suggests">
+            <button class="suggest" type="button" data-text="我现在在哪？帮我看一下周边有什么">
+              <span class="ic">◎</span>
+              <span><b>我在哪</b><small>IP 定位 + 逆地理编码</small></span>
+            </button>
+            <button class="suggest" type="button" data-text="从深圳大学到深圳湾公园怎么走">
+              <span class="ic">⇢</span>
+              <span><b>规划路线</b><small>驾车 / 步行 / 公交</small></span>
+            </button>
+            <button class="suggest" type="button" data-text="深圳今天天气怎么样">
+              <span class="ic">☁</span>
+              <span><b>查天气</b><small>实况 + 未来预报</small></span>
+            </button>
+            <button class="suggest" type="button" data-text="搜索附近的咖啡店，在地图上标注出来">
+              <span class="ic">⌖</span>
+              <span><b>周边搜索</b><small>POI 标注到地图</small></span>
+            </button>
+            <button class="suggest" type="button" data-text="看一下深圳地铁图">
+              <span class="ic">⛗</span>
+              <span><b>地铁图</b><small>线路 / 站名 / 换乘</small></span>
+            </button>
+            <button class="suggest" type="button" data-text="把地图切到 3D 视角，定位到深圳海岸城">
+              <span class="ic">◲</span>
+              <span><b>3D 视角</b><small>交互地图 2D / 3D</small></span>
+            </button>
+          </div>
+
+          <p class="welcome-tip">Enter 发送 · Shift + Enter 换行。所有 Key 仅保存在本机 localStorage，页面不经过任何自建服务器。</p>
+        </div>
+      </div>
+
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="问我：我在哪 / 从深大到深圳湾怎么走 / 附近有什么咖啡店 / 深圳天气"></textarea>
+        <button class="send" type="button" id="btnSend" aria-label="发送">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.2l11 2.3-11 2.3z" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ---------- 右：视图区 ---------- -->
+    <section class="side-panel">
+      <div class="side-tabs" role="tablist">
+        <button class="tab active" type="button" data-view="map" role="tab">地图</button>
+        <button class="tab" type="button" data-view="metro" role="tab">地铁图</button>
+        <button class="tab" type="button" data-view="trace" role="tab">
+          调用轨迹<span class="tab-badge" id="traceBadge">0</span>
+        </button>
+      </div>
+
+      <div class="side-body">
+        <!-- 地图视图 -->
+        <div class="view active" id="viewMap">
+          <div class="map-canvas" id="mapCanvas">
+            <div class="amap-container" id="amapContainer"></div>
+            <img class="static-map" id="staticMapImg" alt="静态地图" hidden />
+          </div>
+
+          <div class="map-placeholder" id="mapPh">
+            <div class="ph-inner">
+              <h3 id="phTitle">地图未初始化</h3>
+              <p id="phDesc">填入高德 Web 端 JS API Key 后自动启用可交互地图；只填 Web 服务 Key 时使用静态地图。</p>
+              <button class="btn primary" type="button" id="phBtn">打开配置</button>
+            </div>
+          </div>
+
+          <div class="static-tip" id="staticTip" hidden>静态地图模式 · 配置 JS API Key 后可交互</div>
+
+          <!-- 天气卡片 -->
+          <div class="float-card weather-card" id="weatherCard" hidden>
+            <div class="wc-head">
+              <div>
+                <h4 id="wcCity">—</h4>
+                <p id="wcDesc">—</p>
+              </div>
+              <div class="wc-temp" id="wcTemp">--<small>°C</small></div>
+            </div>
+            <div class="wc-meta" id="wcMeta"></div>
+            <div class="wc-forecast" id="wcForecast"></div>
+            <div class="wc-foot" id="wcFoot"></div>
+          </div>
+
+          <!-- 路线卡片 -->
+          <div class="float-card route-card" id="routeCard" hidden>
+            <div class="rc-head">
+              <span class="rc-mode" id="rcMode">驾车</span>
+              <button class="icon-btn" type="button" id="rcClose" aria-label="关闭">×</button>
+            </div>
+            <div class="rc-body">
+              <div class="rc-metric"><b id="rcDist">—</b><small>全程距离</small></div>
+              <div class="rc-metric"><b id="rcTime">—</b><small>预计耗时</small></div>
+            </div>
+            <ul class="rc-steps" id="rcSteps"></ul>
+          </div>
+
+          <div class="map-toolbar">
+            <button type="button" id="btnZoomIn" title="放大">＋</button>
+            <button type="button" id="btnZoomOut" title="缩小">－</button>
+            <button type="button" id="btnReset" title="复位视图">复位</button>
+            <button type="button" id="btnViewMode" class="viewmode" title="切换 2D / 3D" hidden>3D</button>
+          </div>
+        </div>
+
+        <!-- 地铁视图 -->
+        <div class="view" id="viewMetro">
+          <div class="metro-bar">
+            <span class="metro-title">地铁图</span>
+            <div class="city-chips" id="cityChips"></div>
+          </div>
+          <div class="subway-wrap"><div id="subwayContainer"></div></div>
+          <div class="metro-fallback" id="metroPh" hidden>
+            <h3>地铁图未就绪</h3>
+            <p id="metroMsg">需要高德 Web 端 JS API Key。</p>
+            <button class="btn primary" type="button" id="metroRetry">重试</button>
+          </div>
+        </div>
+
+        <!-- 轨迹视图 -->
+        <div class="view" id="viewTrace">
+          <div class="trace-head">
+            <div>
+              <b>工具调用轨迹</b>
+              <small>每次调用的入参、耗时与返回</small>
+            </div>
+            <button class="btn ghost" type="button" id="btnClearTrace">清空</button>
+          </div>
+          <div class="trace-list" id="traceList"></div>
+          <div class="trace-empty" id="traceEmpty">还没有任何工具调用。发一条消息试试。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== 配置弹窗 ==================== -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-mask" data-close></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="配置">
+    <div class="modal-head">
+      <h3>配置 Key</h3>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="group-title">DeepSeek · 对话与工具调用</div>
+        <label class="field">
+          <span>API Key <em>必填</em></span>
+          <input id="fDsKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>模型</span>
+            <input id="fDsModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>接口地址</span>
+            <input id="fDsBase" type="text" placeholder="https://api.deepseek.com" autocomplete="off" spellcheck="false" />
+          </label>
+        </div>
+        <div class="test-row">
+          <button class="btn ghost sm" type="button" id="btnTestDs">测试连接</button>
+          <span class="test-res" id="testDsRes"></span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="group-title">高德 · Web 服务 Key（REST）</div>
+        <label class="field">
+          <span>Web 服务 Key</span>
+          <input id="fAmapRest" type="password" placeholder="用于 IP 定位 / 地理编码 / POI / 路径 / 天气 / 静态地图" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="test-row">
+          <button class="btn ghost sm" type="button" id="btnTestRest">测试连接</button>
+          <span class="test-res" id="testRestRes"></span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="group-title">高德 · Web 端 Key / JS API 2.0</div>
+        <label class="field">
+          <span>JS API Key</span>
+          <input id="fAmapJs" type="password" placeholder="用于交互地图（2D / 3D）与地铁图" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>安全密钥 securityJsCode</span>
+          <input id="fAmapSecret" type="password" placeholder="JS API 2.0 建议同时配置，留空则不带安全密钥加载" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+
+      <div class="field-group">
+        <div class="group-title">偏好</div>
+        <div class="field-row">
+          <label class="field">
+            <span>默认城市</span>
+            <input id="fCity" type="text" placeholder="深圳" />
+          </label>
+          <label class="field">
+            <span>默认地图视角</span>
+            <select id="fViewMode">
+              <option value="2D">2D</option>
+              <option value="3D">3D</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p class="modal-note">
+        两类高德 Key 用途不同、不可混用：<code>Web 服务</code> 走 REST 接口；<code>Web 端(JS API)</code> 用于浏览器内渲染地图与地铁图，且需在控制台给该 Key 绑定安全密钥。<br />
+        所有内容只写入本机 <code>localStorage</code>，不会发送给第三方。
+      </p>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" id="btnWipe">清除全部</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" type="button" data-close>取消</button>
+      <button class="btn primary" type="button" id="btnSaveCfg">保存并应用</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="js/services.js"></script>
+<script src="js/map.js"></script>
+<script src="js/agent.js"></script>
+<script src="js/app.js"></script>
+<script src="voice-overlay.js"></script>
+</body>
+</html>
