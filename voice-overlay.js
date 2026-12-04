@@ -6,7 +6,7 @@
   var SF_BASE = 'https://api.siliconflow.cn/v1';
   var ASR_MODEL = 'FunAudioLLM/SenseVoiceSmall';
   var ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
-  var CLOUD_LIMIT = 6000;
+  var CLOUD_LIMIT = 60000;
 
   var input = null;
   var button = null;
@@ -223,6 +223,7 @@
     clearInterval(cloudTimer);
     cloudTimer = 0;
     mode = 'transcribing';
+    setStatus('正在转写语音');
 
     var rec = recorder;
     if (rec && rec.state !== 'inactive') {
@@ -284,10 +285,10 @@
       return;
     }
 
+    setStatus('点击停止并转写');
     clearInterval(cloudTimer);
     cloudTimer = setInterval(function () {
       if (mode !== 'race' || !recorder) return;
-      setStatus('语音识别中');
       if (Date.now() - cloudStartedAt >= CLOUD_LIMIT) stopCloudAndTranscribe();
     }, 250);
   }
@@ -303,8 +304,10 @@
 
   function toggle() {
     if (mode === 'race') {
-      if (recorder && recorder.state === 'recording') stopCloudAndTranscribe();
-      else {
+      if (recorder && recorder.state === 'recording') {
+        cleanupBrowser();
+        stopCloudAndTranscribe();
+      } else {
         cleanupBrowser();
         finish('语音输入已取消');
       }
