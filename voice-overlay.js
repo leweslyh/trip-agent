@@ -16,6 +16,7 @@
   var chunks = [];
   var mime = '';
   var timer = 0;
+  var browserTimer = 0;
 
   function injectStyle() {
     if (document.getElementById('voice-overlay-style')) return;
@@ -99,6 +100,8 @@
   function clearRuntime() {
     clearInterval(timer);
     timer = 0;
+    clearTimeout(browserTimer);
+    browserTimer = 0;
     if (stream) {
       stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
       stream = null;
@@ -135,6 +138,8 @@
     setStatus('浏览器语音识别中');
 
     recognition.onresult = function (event) {
+      clearTimeout(browserTimer);
+      browserTimer = 0;
       var interim = '';
       for (var i = event.resultIndex; i < event.results.length; i++) {
         var item = event.results[i];
@@ -163,7 +168,21 @@
       finish(finalText.trim() ? '语音识别完成' : '未识别到内容');
     };
 
-    try { recognition.start(); return true; } catch (e) { finish('语音识别启动失败'); return false; }
+    try {
+      recognition.start();
+      browserTimer = setTimeout(function () {
+        if (mode !== 'browser') return;
+        var activeRec = recognition;
+        try { if (activeRec && activeRec.abort) activeRec.abort(); } catch (e) {}
+        clearRuntime();
+        mode = '';
+        startRecorder();
+      }, 4000);
+      return true;
+    } catch (e) {
+      finish('语音识别启动失败');
+      return false;
+    }
   }
 
   function pickMime() {
