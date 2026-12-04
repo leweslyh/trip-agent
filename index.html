@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>出行小助手 · DeepSeek × 高德</title>
+  <meta name="description" content="纯前端出行助手：DeepSeek Function Calling 自主调用高德地图工具。">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles-panels.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="m26 14-4.4 10.1L14 26l4.4-10.1L26 14Z" fill="currentColor"/><circle cx="20" cy="20" r="2.4" fill="var(--surface)"/></svg>
+        </span>
+        <span class="brand-copy">
+          <strong>出行小助手</strong>
+          <small>DeepSeek Function Calling × 高德地图</small>
+        </span>
+      </div>
+
+      <div class="status-strip" aria-label="连接状态">
+        <span id="dsStatus" class="status-chip"><i></i>DeepSeek 未配置</span>
+        <span id="webStatus" class="status-chip"><i></i>Web 服务未配置</span>
+        <span id="jsStatus" class="status-chip"><i></i>JS API 未配置</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="themeBtn" class="icon-btn" type="button" title="切换明暗主题" aria-label="切换明暗主题">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/></svg>
+        </button>
+        <button id="settingsBtn" class="settings-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-3v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L6.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H5.2v-3h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L6.6 8l2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h3v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v3H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+          <span>配置</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="chat-panel" aria-label="对话区">
+        <div class="chat-head">
+          <div>
+            <h2>对话</h2>
+            <p id="chatSub">描述需求，Agent 会自主选择工具</p>
+          </div>
+          <button id="newChatBtn" class="text-btn" type="button">新对话</button>
+        </div>
+
+        <div id="chatScroll" class="chat-scroll">
+          <div id="welcome" class="welcome">
+            <div class="welcome-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><path d="M24 6a12 12 0 0 0-12 12c0 9 12 24 12 24s12-15 12-24A12 12 0 0 0 24 6Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="currentColor"/></svg>
+            </div>
+            <h3>今天想去哪里？</h3>
+            <p>我可以查地点、算路线、看天气、画地图。实时信息只来自高德工具，取不到时会直接告诉你。</p>
+            <div class="suggestions" id="suggestions">
+              <button type="button" data-prompt="我在哪里？附近有什么值得去的地方？">我在哪里？附近有什么</button>
+              <button type="button" data-prompt="帮我规划成都一日游，先去宽窄巷子，再去武侯祠，晚上吃火锅，并在地图上标出来。">成都一日游 + 地图</button>
+              <button type="button" data-prompt="北京今天天气怎么样？适合出门吗？">北京今天天气</button>
+              <button type="button" data-prompt="从上海人民广场到迪士尼怎么坐地铁？给我路线和耗时。">地铁线路规划</button>
+            </div>
+            <div id="configHint" class="config-hint hidden">
+              <span>还没有配置密钥，工具暂时不可用。</span>
+              <button id="openSettingsInline" type="button">去配置</button>
+            </div>
+            <p class="privacy-note">密钥只保存在本机 localStorage。页面无后端，不经过任何中间服务器。</p>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div id="typing" class="typing hidden" aria-live="polite">
+            <span class="typing-dots"><i></i><i></i><i></i></span>
+            <span id="typingText">Agent 正在思考…</span>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div id="composerStatus" class="composer-status hidden"></div>
+          <textarea id="input" rows="1" placeholder="例如：我在成都，帮我找附近评分高的火锅，并规划路线" autocomplete="off"></textarea>
+          <div class="composer-bar">
+            <span class="hint">Enter 发送 · Shift+Enter 换行</span>
+            <button id="sendBtn" class="send-btn" type="button" aria-label="发送">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-5 8 5 8-16-8Z"/><path d="M15 12H4"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="canvas-panel" aria-label="地图与轨迹">
+        <div class="canvas-head">
+          <div class="tabs" role="tablist">
+            <button class="tab active" type="button" data-tab="interactive" role="tab">交互地图</button>
+            <button class="tab" type="button" data-tab="static" role="tab">静态地图</button>
+            <button class="tab" type="button" data-tab="subway" role="tab">地铁图</button>
+            <button class="tab" type="button" data-tab="trace" role="tab">调用轨迹 <span id="traceCount" class="tab-count">0</span></button>
+          </div>
+          <div class="canvas-meta">
+            <span id="canvasMeta">等待 Agent 调用工具</span>
+            <button id="fitBtn" class="mini-btn hidden" type="button">适应视野</button>
+          </div>
+        </div>
+
+        <div class="canvas-body">
+          <div class="panel active" data-panel="interactive">
+            <div class="map-stage">
+              <div id="interactiveMap" class="map-container"></div>
+              <div id="interactiveEmpty" class="map-empty">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48"><path d="M8 12l10-4 12 4 10-4v28l-10 4-12-4-10 4V12Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 8v28M30 12v28" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                </div>
+                <h3>交互地图待命</h3>
+                <p id="interactiveEmptyText">配置 JS API Key 后，Agent 调用地图工具时会在这里绘制地点与路线。</p>
+                <button id="emptySettingsBtn" class="mini-primary" type="button">配置高德 Key</button>
+              </div>
+              <div class="map-toolbar">
+                <div class="segmented" aria-label="地图视图">
+                  <button class="seg active" type="button" data-view="2D">2D</button>
+                  <button class="seg" type="button" data-view="3D">3D</button>
+                </div>
+                <button id="clearMapBtn" class="map-chip" type="button">清除</button>
+              </div>
+              <div id="mapNotice" class="map-notice hidden"></div>
+            </div>
+            <div class="panel-foot">
+              <span id="interactiveFoot">交互地图由高德 JS API 2.0 提供</span>
+              <span id="interactiveCoords"></span>
+            </div>
+          </div>
+
+          <div class="panel" data-panel="static">
+            <div class="static-stage">
+              <div id="staticEmpty" class="map-empty">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7 32 10-10 7 7 5-5 12 12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                </div>
+                <h3>静态地图</h3>
+                <p>未配置 JS API 时，Agent 会优先使用 Web 服务 Key 生成静态地图。</p>
+              </div>
+              <img id="staticImage" class="static-image hidden" alt="高德静态地图">
+              <div id="staticLoading" class="map-loading hidden">正在加载静态地图…</div>
+              <div id="staticError" class="map-error hidden"></div>
+            </div>
+            <div class="panel-foot">
+              <span>静态地图由高德 Web 服务 API 生成</span>
+              <a id="staticOpen" class="text-link hidden" href="#" target="_blank" rel="noreferrer">打开原图</a>
+            </div>
+          </div>
+
+          <div class="panel" data-panel="subway">
+            <div class="subway-toolbar">
+              <input id="subwayCity" type="text" placeholder="城市名或 adcode，如 北京 / 1100" autocomplete="off">
+              <button id="subwayLoadBtn" class="mini-primary" type="button">加载</button>
+              <span id="subwayStatus" class="muted"></span>
+            </div>
+            <div class="subway-stage">
+              <div id="subwayMap" class="subway-container"></div>
+              <div id="subwayEmpty" class="map-empty">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 18h16M16 27h16M18 36l-4 6M30 36l4 6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="32" r="1.6" fill="currentColor"/><circle cx="31" cy="32" r="1.6" fill="currentColor"/></svg>
+                </div>
+                <h3>地铁图</h3>
+                <p>输入城市后加载，或让 Agent 调用地铁图工具。需要 Web 端 JS API Key。</p>
+              </div>
+            </div>
+            <div class="panel-foot">
+              <span>高德地铁图 JS API（Beta）</span>
+              <span id="subwayMeta"></span>
+            </div>
+          </div>
+
+          <div class="panel" data-panel="trace">
+            <div id="traceList" class="trace-list"></div>
+            <div id="traceEmpty" class="trace-empty">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><path d="M8 12h20M8 24h28M8 36h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="34" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="40" cy="36" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              </div>
+              <h3>暂无调用</h3>
+              <p>Agent 每次调用工具都会记录在这里，包含参数、耗时与数据摘要，方便核对实时数据来源。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-foot">
+      <span>实时数据均来自高德开放平台</span>
+      <span>工具失败时 Agent 不会编造结果</span>
+      <span>密钥仅存本机 localStorage</span>
+    </footer>
+  </div>
+
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close-settings></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="settingsTitle">连接配置</h2>
+          <p>两类高德 Key 用途不同，请分别填写</p>
+        </div>
+        <button class="icon-btn" type="button" data-close-settings aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="config-field">
+          <span>DeepSeek API Key <b>必填</b></span>
+          <div class="input-row">
+            <input id="cfgDeepseek" type="password" autocomplete="off" placeholder="sk-...">
+            <button type="button" class="reveal" data-reveal="cfgDeepseek">显示</button>
+          </div>
+          <small>用于 Function Calling，密钥会随请求发送给 api.deepseek.com。</small>
+        </label>
+        <label class="config-field">
+          <span>DeepSeek 模型</span>
+          <input id="cfgModel" type="text" autocomplete="off" placeholder="deepseek-chat">
+          <small>默认 deepseek-chat；需要工具调用能力。</small>
+        </label>
+
+        <div class="config-divider"><span>高德开放平台</span></div>
+
+        <label class="config-field">
+          <span>Web 服务 Key <b>必填</b></span>
+          <div class="input-row">
+            <input id="cfgWebKey" type="password" autocomplete="off" placeholder="用于检索、路线、天气、静态地图">
+            <button type="button" class="reveal" data-reveal="cfgWebKey">显示</button>
+          </div>
+          <small>服务端类型 Key，通过 JSONP 调用 restapi.amap.com。</small>
+        </label>
+        <label class="config-field">
+          <span>Web 端（JS API）Key</span>
+          <div class="input-row">
+            <input id="cfgJsKey" type="password" autocomplete="off" placeholder="用于 2D/3D 交互地图与地铁图">
+            <button type="button" class="reveal" data-reveal="cfgJsKey">显示</button>
+          </div>
+          <small>与 Web 服务 Key 不同，不能混用。</small>
+        </label>
+        <label class="config-field">
+          <span>安全密钥 securityJsCode</span>
+          <div class="input-row">
+            <input id="cfgSecurity" type="password" autocomplete="off" placeholder="与 JS API Key 配套">
+            <button type="button" class="reveal" data-reveal="cfgSecurity">显示</button>
+          </div>
+          <small>高德 JS API 2.0 要求的安全密钥，与 JS API Key 成对使用。</small>
+        </label>
+
+        <label class="check-row">
+          <input id="showKeys" type="checkbox">
+          <span>显示所有密钥</span>
+        </label>
+
+        <div class="modal-note">
+          配置只写入本机 <code>localStorage</code>，不会上传到本项目以外的服务器。请勿在公共电脑上保存，使用后可在下方清除。
+        </div>
+        <div id="settingsMsg" class="settings-msg" role="status"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="clearSettingsBtn" class="ghost-danger" type="button">清除本机配置</button>
+        <div class="modal-actions-right">
+          <button class="ghost-btn" type="button" data-close-settings>取消</button>
+          <button id="saveSettingsBtn" class="primary-btn" type="button">保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/core.js"></script>
+  <script src="./js/amap.js"></script>
+  <script src="./js/amap-static.js"></script>
+  <script src="./js/amap-js.js"></script>
+  <script src="./js/tools.js"></script>
+  <script src="./js/agent.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/main.js"></script>
+<script src="voice-overlay.js"></script>
+</body>
+</html>
