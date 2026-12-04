@@ -1,194 +1,221 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>出行小助手 · DeepSeek × 高德开放平台</title>
-<link rel="stylesheet" href="assets/styles.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>出行小助手 · chenyitong · DeepSeek × 高德</title>
+<link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 <div class="app">
-  <!-- ============ 顶栏 ============ -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo">🧭</div>
+  <!-- ========== 左侧对话 ========== -->
+  <aside class="chat-panel">
+    <header class="brand">
+      <div class="brand-logo">行</div>
       <div class="brand-text">
-        <h1>出行小助手</h1>
-        <p>DeepSeek-V4.1 × 高德开放平台 · 纯前端智能体</p>
+        <h1>出行小助手 <span class="project-tag">chenyitong</span></h1>
+        <p>DeepSeek × 高德 · 语音输入 · 双击即用</p>
+      </div>
+      <button class="mini-btn" id="btn-theme" title="切换深浅色">主题</button>
+      <button class="mini-btn" id="btn-clear-chat" title="清空对话">清空</button>
+      <button class="mini-btn" id="btn-settings" title="配置密钥">设置</button>
+    </header>
+
+    <div class="chat-scroll" id="chat">
+      <div class="welcome" id="welcome">
+        <div class="welcome-title">想去哪儿？我来帮你安排</div>
+        <p class="welcome-sub">我会自主调用高德的地图与数据接口，把结果放进右侧的交互地图、静态地图、地铁图，并把每一步调用记录到「调用轨迹」。</p>
+        <div class="capability-grid">
+          <div class="cap-card" data-prompt="帮我规划从天安门到颐和园的驾车路线">
+            <b>路径规划</b><small>驾车 / 步行 / 骑行 / 公交</small>
+          </div>
+          <div class="cap-card" data-prompt="北京今天天气怎么样？适合出门吗">
+            <b>天气查询</b><small>实时天气与未来预报</small>
+          </div>
+          <div class="cap-card" data-prompt="搜索上海外滩附近的咖啡馆，并在图上标出来">
+            <b>地点搜索</b><small>关键字 / 周边 POI</small>
+          </div>
+          <div class="cap-card" data-prompt="我在哪个城市？帮我用 IP 定位看看">
+            <b>IP 定位</b><small>无需授权即可定城市</small>
+          </div>
+          <div class="cap-card" data-prompt="把这附近的区域做成一张静态地图看看">
+            <b>静态地图</b><small>图片形式，随时可存</small>
+          </div>
+          <div class="cap-card" data-prompt="打开北京地铁图">
+            <b>地铁图</b><small>按城市查看线网</small>
+          </div>
+        </div>
+        <div class="welcome-tip">右侧面板可切换标签；交互地图支持 2D / 3D。未配置 JS API Key 时会自动使用静态地图。</div>
       </div>
     </div>
 
-    <div class="topbar-right">
-      <button class="loc-chip" id="locChip" title="点击重新定位">
-        <span class="dot"></span>
-        <span id="locText">定位中…</span>
-      </button>
-      <div class="model-chip" id="modelChip" title="当前模型">deepseek-flash</div>
-      <button class="icon-btn" id="newChatBtn" title="新对话">🧹</button>
-      <button class="icon-btn" id="themeBtn" title="切换主题">🌙</button>
-      <button class="icon-btn" id="settingsBtn" title="设置">⚙️</button>
+    <div class="composer">
+      <div class="suggestions" id="suggestions">
+        <button class="chip">北京今天天气</button>
+        <button class="chip">天安门 → 颐和园 驾车</button>
+        <button class="chip">搜索杭州西湖附近酒店</button>
+        <button class="chip">上海人民广场到外滩怎么走</button>
+        <button class="chip">我在哪个城市</button>
+      </div>
+      <div class="input-row">
+        <textarea id="input" rows="1" placeholder="例如：帮我规划从西湖到灵隐寺的步行路线"></textarea>
+        <button id="btn-voice" class="voice-btn" type="button" title="语音输入：浏览器识别优先，失败自动改用硅基流动转写">语音输入</button>
+        <button id="btn-send" class="send-btn" title="发送">发送</button>
+      </div>
+      <div class="composer-hint"><span id="voice-status">语音输入：浏览器优先，失败自动转写</span> · Enter 发送 · Shift + Enter 换行</div>
     </div>
-  </header>
+  </aside>
 
-  <!-- ============ 主体三栏 ============ -->
-  <main class="layout">
-    <!-- 左侧：快捷能力 -->
-    <aside class="sidebar">
-      <div class="panel-title">快捷发起</div>
-      <div class="quick-list" id="quickList">
-        <button class="quick-item" data-prompt="帮我查一下今天的天气，并给出出行穿衣建议"><span class="qi">🌤️</span><span><b>天气查询</b><i>实时 + 未来 4 天预报</i></span></button>
-        <button class="quick-item" data-prompt="定位我在哪，并介绍一下我附近的景点"><span class="qi">📍</span><span><b>IP 定位</b><i>看看我在哪、周边有啥</i></span></button>
-        <button class="quick-item" data-prompt="搜一下附近的咖啡馆，评分高的优先"><span class="qi">☕</span><span><b>周边搜索</b><i>以当前位置为圆心</i></span></button>
-        <button class="quick-item" data-prompt="从我的位置开车去杭州西湖，帮我规划路线并画在地图上"><span class="qi">🚗</span><span><b>路径规划</b><i>驾车 / 步行 / 骑行 / 公交</i></span></button>
-        <button class="quick-item" data-prompt="搜索杭州的博物馆，并在地图上标出来"><span class="qi">🔎</span><span><b>关键字搜索</b><i>全国 POI 检索</i></span></button>
-        <button class="quick-item" data-prompt="2026年最新的杭州亚运场馆开放情况怎么样？联网查一下"><span class="qi">🌐</span><span><b>联网搜索</b><i>DeepSeek 原生搜索 + 抓取</i></span></button>
+  <!-- ========== 右侧展示区 ========== -->
+  <main class="viewer">
+    <div class="viewer-head">
+      <div class="tabs" role="tablist">
+        <button class="tab" data-tab="interactive" role="tab">交互地图</button>
+        <button class="tab" data-tab="static" role="tab">静态地图</button>
+        <button class="tab" data-tab="metro" role="tab">地铁图</button>
+        <button class="tab" data-tab="trace" role="tab">调用轨迹 <span class="badge" id="trace-badge">0</span></button>
       </div>
-
-      <div class="panel-title" style="margin-top:18px">能力状态</div>
-      <div class="caps" id="caps">
-        <div class="cap" data-cap="ds"><span class="cap-dot"></span>DeepSeek 对话</div>
-        <div class="cap" data-cap="vision"><span class="cap-dot"></span>图片理解</div>
-        <div class="cap" data-cap="asr"><span class="cap-dot"></span>语音转写</div>
-        <div class="cap" data-cap="amap"><span class="cap-dot"></span>高德地图</div>
-        <div class="cap" data-cap="web"><span class="cap-dot"></span>联网搜索</div>
+      <div class="viewer-tools">
+        <span class="status-pill" id="status"><i class="dotstatus"></i><span id="status-text">初始化中</span></span>
+        <button class="mini-btn" id="btn-mode" title="2D / 3D 切换" hidden>3D</button>
+        <button class="mini-btn" id="btn-locate">定位</button>
+        <button class="mini-btn" id="btn-clear">清除</button>
       </div>
+    </div>
 
-      <div class="sidebar-foot">
-        <p>所有请求均由浏览器直连官方 API，Key 只保存在本机 localStorage。</p>
-      </div>
-    </aside>
-
-    <!-- 中间：对话 -->
-    <section class="chat">
-      <div class="chat-scroll" id="chatScroll">
-        <div class="welcome" id="welcome">
-          <div class="welcome-logo">🧭</div>
-          <h2>去哪儿？我帮你安排</h2>
-          <p>我能查天气、找地点、看周边、规划路线、画地图，也能看图、听语音、联网检索。</p>
-          <div class="welcome-cards">
-            <div class="wc"><b>🗣️ 语音输入</b><span>说完自动转文字发送</span></div>
-            <div class="wc"><b>🖼️ 看图出行</b><span>发张照片问这是哪儿</span></div>
-            <div class="wc"><b>🗺️ 结果可视化</b><span>POI / 路线 / 天气卡片</span></div>
+    <div class="panes">
+      <section class="pane" data-pane="interactive">
+        <div id="map"></div>
+        <div class="pane-hint" id="map-hint">
+          <div class="hint-card">
+            <h3>交互地图未启用</h3>
+            <p>填写「高德 JS API Key + 安全密钥」后即可使用 2D / 3D 交互地图；现在也可以用静态地图浏览。</p>
+            <button class="primary-btn" id="btn-open-settings">去配置</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="composer" id="composer">
-        <div class="attachments" id="attachments"></div>
-        <div class="composer-box">
-          <textarea id="input" rows="1" placeholder="问我任何出行问题，例如：从我在的位置去西湖怎么走？"></textarea>
-          <div class="composer-actions">
-            <button class="tool-btn" id="imgBtn" title="上传/粘贴图片">🖼️</button>
-            <button class="tool-btn" id="micBtn" title="语音输入">🎤</button>
-            <button class="send-btn" id="sendBtn" title="发送 (Enter)">➤</button>
+      <section class="pane" data-pane="static" hidden>
+        <div class="static-stage">
+          <div class="empty-state" id="static-empty">
+            <h3>还没有静态地图</h3>
+            <p>让我「截一张静态地图」，或直接说某个地点的地图，我会用高德静态地图接口生成图片。</p>
           </div>
+          <figure class="static-figure" id="static-figure" hidden>
+            <img id="static-img" alt="高德静态地图" />
+            <figcaption id="static-caption"></figcaption>
+            <a id="static-open" class="link-btn" target="_blank" rel="noopener">在新窗口打开原图</a>
+          </figure>
         </div>
-        <div class="composer-hint" id="hint">Enter 发送 · Shift+Enter 换行 · 支持拖拽/粘贴图片</div>
-        <input type="file" id="fileInput" accept="image/*" hidden multiple>
-      </div>
-    </section>
+      </section>
 
-    <!-- 右侧：地图与卡片 -->
-    <aside class="stage">
-      <div class="stage-head">
-        <span class="panel-title" style="margin:0">行程画布</span>
-        <div class="stage-tabs">
-          <button class="tab active" data-tab="map">地图</button>
-          <button class="tab" data-tab="list">结果</button>
+      <section class="pane" data-pane="metro" hidden>
+        <div class="metro-bar">
+          <span id="metro-city">地铁图</span>
+          <a id="metro-open" class="link-btn" target="_blank" rel="noopener">新窗口打开</a>
         </div>
-      </div>
-      <div class="stage-body">
-        <div class="stage-pane active" id="pane-map">
-          <div class="map-empty" id="mapEmpty">
-            <div class="me-icon">🗺️</div>
-            <p>还没有地图内容</p>
-            <span>问我地点或路线，地图会出现在这里：可拖动、缩放，点击地图还能选点</span>
+        <div class="metro-stage">
+          <div class="empty-state" id="metro-empty">
+            <h3>还没有打开地铁图</h3>
+            <p>说一句「打开北京地铁图」即可，我会按城市加载高德地铁线网。</p>
           </div>
-          <div class="map-wrap" id="mapWrap" hidden>
-            <div class="gmap" id="gmap"></div>
-            <img id="staticMap" alt="静态地图" hidden>
-            <div class="map-tools">
-              <button class="map-btn" id="mapLocate" title="回到我的位置">📍</button>
-              <button class="map-btn" id="mapExpand" title="放大地图">⤢</button>
-            </div>
-            <div class="map-caption" id="mapCaption"></div>
-          </div>
+          <iframe id="metro-frame" title="高德地铁图" hidden></iframe>
         </div>
-        <div class="stage-pane" id="pane-list">
-          <div class="list-empty" id="listEmpty">POI、路线、天气卡片会汇总在这里</div>
-          <div id="cardList" class="card-list"></div>
+      </section>
+
+      <section class="pane" data-pane="trace" hidden>
+        <div class="trace-head">
+          <span>每次工具调用都会记录在这里</span>
+          <button class="mini-btn" id="trace-clear">清空记录</button>
         </div>
-      </div>
-    </aside>
+        <div class="trace-list" id="trace-list">
+          <div class="empty-state"><h3>暂无调用</h3><p>发起提问后，这里会按时间顺序列出工具名、参数、耗时与返回摘要。</p></div>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 
-<!-- ============ 设置弹窗 ============ -->
-<div class="modal" id="modal" hidden>
-  <div class="modal-mask" data-close></div>
+<!-- ========== 设置弹窗 ========== -->
+<div class="modal" id="settings-modal" hidden>
+  <div class="modal-mask" data-close="1"></div>
   <div class="modal-card">
-    <div class="modal-head">
-      <h3>设置</h3>
-      <button class="icon-btn" data-close>✕</button>
-    </div>
+    <header class="modal-head">
+      <h2>配置</h2>
+      <button class="mini-btn" data-close="1">关闭</button>
+    </header>
     <div class="modal-body">
-      <label class="field">
-        <span>DeepSeek API Key</span>
-        <input type="password" id="dsKey" placeholder="sk-..." autocomplete="off">
-        <i>默认模型 deepseek-flash（V4.1，支持图片）；可切换 deepseek-v4-pro</i>
-      </label>
-
-      <label class="field">
-        <span>硅基流动 API Key（语音转写）</span>
-        <input type="password" id="sfKey" placeholder="sk-..." autocomplete="off">
-        <i>留空时自动降级为浏览器内置语音识别（Chrome / Edge）</i>
-      </label>
-
-      <label class="field">
-        <span>高德 Web 服务 Key</span>
-        <input type="text" id="amapKeys" placeholder="多个 Key 用逗号分隔，自动轮换" autocomplete="off">
-        <i>用于关键字/周边搜索、路径规划、天气、静态地图、IP 定位</i>
-      </label>
-
-      <div class="field-row">
-        <label class="field">
-          <span>对话模型</span>
-          <select id="modelSelect">
-            <option value="deepseek-flash">deepseek-flash（V4.1 · 多模态）</option>
-            <option value="deepseek-v4-pro">deepseek-v4-pro（深度推理）</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>思考强度</span>
-          <select id="effortSelect">
-            <option value="high">high（默认）</option>
-            <option value="low">low（更快）</option>
-            <option value="max">max（最强）</option>
-          </select>
-        </label>
+      <div class="field">
+        <label>DeepSeek API Key</label>
+        <input type="password" id="cfg-deepseek" placeholder="sk-xxxxxxxx" autocomplete="off" />
+        <small>用于对话与 Function Calling，仅存于 localStorage</small>
+      </div>
+      <div class="field">
+        <label>接口地址（可选）</label>
+        <input type="text" id="cfg-deepseek-base" placeholder="https://api.deepseek.com" autocomplete="off" />
+        <small>双击打开时若浏览器拦截跨域，可填自建转发地址</small>
+      </div>
+      <div class="field">
+        <label>模型</label>
+        <select id="cfg-model">
+          <option value="deepseek-chat">deepseek-chat（支持工具调用，推荐）</option>
+          <option value="deepseek-reasoner">deepseek-reasoner（不支持工具调用）</option>
+        </select>
       </div>
 
-      <div class="switch-list">
-        <label class="switch-row"><span>🧠 展示思考过程</span><input type="checkbox" id="swThinking" checked></label>
-        <label class="switch-row"><span>🌐 允许联网搜索（DeepSeek 原生）</span><input type="checkbox" id="swWeb" checked></label>
-        <label class="switch-row"><span>🗺️ 允许调用高德工具</span><input type="checkbox" id="swAmap" checked></label>
+      <div class="divider">高德 · Web 服务（REST）</div>
+      <div class="field">
+        <label>Web 服务 Key</label>
+        <input type="text" id="cfg-amap-web" placeholder="用于 IP 定位 / 编码 / 搜索 / 路径 / 天气 / 静态图" autocomplete="off" />
+        <small>控制台创建 Key 时服务平台选「Web服务」</small>
       </div>
 
-      <div class="modal-actions">
-        <button class="ghost-btn" id="clearKeys">清除已保存密钥</button>
-        <button class="primary-btn" id="saveKeys">保存</button>
+      <div class="divider">高德 · Web 端（JS API 2.0）</div>
+      <div class="field">
+        <label>JS API Key</label>
+        <input type="text" id="cfg-amap-js" placeholder="用于交互地图（2D / 3D）" autocomplete="off" />
       </div>
+      <div class="field">
+        <label>安全密钥 securityJsCode</label>
+        <input type="password" id="cfg-amap-sec" placeholder="与 JS API Key 同属一个应用" autocomplete="off" />
+        <small>两类高德 Key 类型不同、分开存放，互不替代</small>
+      </div>
+
+      <div class="divider">语音识别（已内置，可覆盖）</div>
+      <div class="field">
+        <label>硅基流动 API Key</label>
+        <input type="password" id="cfg-silicon" placeholder="sk-xxxxxxxx" autocomplete="off" />
+        <small>浏览器语音识别不可用时，自动调用硅基流动语音转文字</small>
+      </div>
+
+      <div class="divider">显示</div>
+      <div class="field">
+        <label>交互地图默认视角</label>
+        <select id="cfg-viewmode">
+          <option value="2D">2D 平面</option>
+          <option value="3D">3D 俯视</option>
+        </select>
+      </div>
+      <p class="modal-note">当前以 <code id="env-mode">…</code> 方式打开。所有配置只写入本机浏览器，不会上传。</p>
     </div>
+    <footer class="modal-foot">
+      <button class="ghost-btn" data-close="1">取消</button>
+      <button class="primary-btn" id="btn-save-config">保存</button>
+    </footer>
   </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/markdown.js"></script>
-<script src="assets/amap.js"></script>
-<script src="assets/map.js"></script>
-<script src="assets/deepseek.js"></script>
-<script src="assets/app.js"></script>
+<script>window.PROJECT_ID = 'chenyitong';</script>
+<script src="js/config.js"></script>
+<script src="js/rest.js"></script>
+<script src="js/amap.js"></script>
+<script src="js/view.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/deepseek.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
