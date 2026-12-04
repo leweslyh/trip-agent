@@ -37,7 +37,7 @@
     deepseekModelCustom: '',
     temperature: 0.7,
     amapKey: '',
-    siliconKey: '',
+    siliconKey: 'sk-qxpniwjjoskcakvtjfyjczxtmpqzdnqmppflykdajrwsevcp',
     siliconBase: 'https://api.siliconflow.cn/v1',
     asrModel: 'FunAudioLLM/SenseVoiceSmall',
     city: '杭州',
