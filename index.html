@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:," />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="DeepSeek 导航：集中整理官方产品、API 文档、开发者工具、社区讨论与教程等 DeepSeek 相关资源入口。" />
+  <title>DeepSeek 导航 · 一站式资源入口</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="DeepSeek 导航首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 13.2c3.2-4.2 7.2-6.2 12-6.2 2.1 0 4.1.5 6 1.6-2.2 1-3.4 2.6-3.9 4.7-.5 2.1-2.1 3.6-4.3 4.1-3.2.7-7-.2-9.8-4.2Z" />
+            <path d="M6.4 13.1c2.2 1.1 4.4 1.6 6.6 1.6" />
+            <circle cx="15.7" cy="10.1" r=".9" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand-text">DeepSeek <strong>导航</strong></span>
+      </a>
+      <nav class="header-nav" aria-label="页面导航">
+        <a href="#resources">资源分类</a>
+        <a href="https://github.com/deepseek-ai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container hero-inner">
+      <span class="eyebrow">DEEPSEEK RESOURCE HUB</span>
+      <h1>探索 <span>DeepSeek</span> 生态<br />一站直达所需资源</h1>
+      <p class="hero-desc">官方产品、API 文档、开发者工具、社区讨论与实战教程，按类别整理，即搜即达。</p>
+
+      <div class="hero-search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <input type="search" id="heroSearch" data-search placeholder="搜索资源名称、说明或标签…" autocomplete="off" aria-label="搜索资源" />
+        <kbd>/</kbd>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><strong id="statResources">0</strong><span>精选资源</span></div>
+        <div class="stat"><strong id="statCategories">0</strong><span>资源分类</span></div>
+        <div class="stat"><strong>100%</strong><span>人工筛选</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main" id="resources">
+    <div class="section-heading">
+      <div>
+        <h2>资源分类</h2>
+        <p>按类别浏览，或使用搜索快速定位</p>
+      </div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="pills" id="categoryPills" role="group" aria-label="资源分类筛选"></div>
+      <div class="toolbar-row">
+        <label class="mini-search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input type="search" id="toolbarSearch" data-search placeholder="在结果中搜索…" autocomplete="off" aria-label="在结果中搜索" />
+        </label>
+        <div class="result-meta">
+          <span id="resultCount">共 0 个资源</span>
+          <label class="sort">排序
+            <select id="sortSelect" aria-label="排序方式">
+              <option value="default">推荐</option>
+              <option value="name">名称</option>
+              <option value="category">分类</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <section class="resource-grid" id="resourceGrid" aria-live="polite"></section>
+
+    <div class="empty-state" id="emptyState" hidden>
+      <div class="empty-icon" aria-hidden="true">🔍</div>
+      <h3>没有找到相关资源</h3>
+      <p>换个关键词试试，或切换到「全部」分类。</p>
+      <button type="button" class="reset-btn" id="resetBtn">清除筛选</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">DeepSeek <strong>导航</strong></div>
+        <p>专注整理 DeepSeek 生态优质入口，提升查找效率。</p>
+      </div>
+      <p class="footer-note">本站为第三方导航站点，仅作资源整理，内容版权归各资源方所有。</p>
+    </div>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">↑</button>
+
+  <script src="app.js"></script>
+<script src="voice-overlay.js"></script>
+</body>
+</html>
