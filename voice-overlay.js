@@ -1,4 +1,4 @@
-/* 通用语音输入补丁：仅显示图标按钮；浏览器语音识别优先，失败回退硅基流动转写 */
+/* 通用语音输入补丁：浏览器本地识别与硅基流动云端转写并行，取优先成功的结果 */
 (function () {
   'use strict';
 
@@ -6,6 +6,7 @@
   var SF_BASE = 'https://api.siliconflow.cn/v1';
   var ASR_MODEL = 'FunAudioLLM/SenseVoiceSmall';
   var ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+  var CLOUD_LIMIT = 6000;
 
   var input = null;
   var button = null;
@@ -15,8 +16,9 @@
   var stream = null;
   var chunks = [];
   var mime = '';
-  var timer = 0;
-  var browserTimer = 0;
+  var cloudTimer = 0;
+  var cloudStartedAt = 0;
+  var settled = false;
 
   function injectStyle() {
     if (document.getElementById('voice-overlay-style')) return;
@@ -86,9 +88,8 @@
 
   function setStatus(text) {
     if (!button) return;
-    var title = text || '语音输入';
-    button.title = title;
-    button.setAttribute('aria-label', title);
+    button.title = text || '语音输入';
+    button.setAttribute('aria-label', text || '语音输入');
   }
 
   function setActive(active) {
@@ -97,32 +98,55 @@
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
 
-  function clearRuntime() {
-    clearInterval(timer);
-    timer = 0;
-    clearTimeout(browserTimer);
-    browserTimer = 0;
-    if (stream) {
-      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-      stream = null;
-    }
+  function cleanupBrowser() {
+    var rec = recognition;
+    recognition = null;
+    if (!rec) return;
+    try { rec.onresult = null; rec.onerror = null; rec.onend = null; } catch (e) {}
+    try { if (rec.abort) rec.abort(); } catch (e) {}
+  }
+
+  function cleanupCloud() {
+    clearInterval(cloudTimer);
+    cloudTimer = 0;
+    cloudStartedAt = 0;
     if (recorder && recorder.state !== 'inactive') {
       try { recorder.onstop = null; recorder.stop(); } catch (e) {}
     }
     recorder = null;
     chunks = [];
     mime = '';
-    recognition = null;
+    if (stream) {
+      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      stream = null;
+    }
+  }
+
+  function cleanupAll() {
+    cleanupBrowser();
+    cleanupCloud();
   }
 
   function finish(statusText) {
-    clearRuntime();
+    cleanupAll();
     mode = '';
+    settled = false;
     setActive(false);
     setStatus(statusText || '语音输入');
   }
 
-  function startBrowser() {
+  function settle(text) {
+    var value = String(text || '').trim();
+    if (settled || !value) return;
+    settled = true;
+    cleanupAll();
+    mode = '';
+    setActive(false);
+    appendValue(value);
+    setStatus('语音识别完成');
+  }
+
+  function startBrowserPath() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return false;
     try { recognition = new SR(); } catch (e) { return false; }
@@ -132,57 +156,29 @@
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
-    var finalText = '';
-    mode = 'browser';
-    setActive(true);
-    setStatus('浏览器语音识别中');
-
     recognition.onresult = function (event) {
-      clearTimeout(browserTimer);
-      browserTimer = 0;
-      var interim = '';
-      for (var i = event.resultIndex; i < event.results.length; i++) {
+      if (settled) return;
+      var finalText = '';
+      for (var i = 0; i < event.results.length; i++) {
         var item = event.results[i];
-        var text = item[0] && item[0].transcript ? item[0].transcript : '';
-        if (item.isFinal) finalText += text;
-        else interim += text;
+        if (item.isFinal) finalText += item[0] && item[0].transcript ? item[0].transcript : '';
       }
-      if (finalText || interim) setValue(finalText + interim);
+      if (finalText.trim()) settle(finalText);
     };
 
-    recognition.onerror = function (event) {
-      var code = event && event.error ? event.error : 'unknown';
-      if (code === 'aborted') { finish('语音输入已取消'); return; }
-      if (code === 'no-speech') { finish('没有听到声音'); return; }
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        finish('麦克风权限被拒绝');
-        return;
-      }
-      clearRuntime();
-      mode = '';
-      startRecorder();
+    recognition.onerror = function () {
+      if (settled) return;
+      cleanupBrowser();
+      if (mode === 'race' && !recorder) finish('语音识别失败');
     };
 
     recognition.onend = function () {
-      if (mode !== 'browser') return;
-      finish(finalText.trim() ? '语音识别完成' : '未识别到内容');
+      if (settled) return;
+      cleanupBrowser();
+      if (mode === 'race' && !recorder) finish('未识别到内容');
     };
 
-    try {
-      recognition.start();
-      browserTimer = setTimeout(function () {
-        if (mode !== 'browser') return;
-        var activeRec = recognition;
-        try { if (activeRec && activeRec.abort) activeRec.abort(); } catch (e) {}
-        clearRuntime();
-        mode = '';
-        startRecorder();
-      }, 4000);
-      return true;
-    } catch (e) {
-      finish('语音识别启动失败');
-      return false;
-    }
+    try { recognition.start(); return true; } catch (e) { cleanupBrowser(); return false; }
   }
 
   function pickMime() {
@@ -192,43 +188,6 @@
       try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
     }
     return '';
-  }
-
-  async function startRecorder() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      finish('当前浏览器不支持语音输入');
-      return;
-    }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
-      });
-    } catch (e) {
-      finish('无法访问麦克风');
-      return;
-    }
-
-    mime = pickMime();
-    chunks = [];
-    mode = 'recording';
-    try {
-      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
-    } catch (e) {
-      finish('录音初始化失败');
-      return;
-    }
-    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    try { recorder.start(250); } catch (e) { finish('录音启动失败'); return; }
-
-    setActive(true);
-    setStatus('录音中，点击结束');
-    var started = Date.now();
-    clearInterval(timer);
-    timer = setInterval(function () {
-      if (mode !== 'recording') return;
-      setStatus('录音中 ' + Math.floor((Date.now() - started) / 1000) + ' 秒');
-      if (Date.now() - started >= 60000) stopRecorder();
-    }, 300);
   }
 
   async function transcribe(blob, ext) {
@@ -259,12 +218,11 @@
     return String(result).trim();
   }
 
-  async function stopRecorder() {
-    if (mode !== 'recording') return;
+  async function stopCloudAndTranscribe() {
+    if (!recorder) return;
+    clearInterval(cloudTimer);
+    cloudTimer = 0;
     mode = 'transcribing';
-    clearInterval(timer);
-    setActive(true);
-    setStatus('正在转写语音');
 
     var rec = recorder;
     if (rec && rec.state !== 'inactive') {
@@ -277,25 +235,83 @@
     var type = mime || 'audio/webm';
     var blob = new Blob(chunks, { type: type });
     var ext = type.indexOf('mp4') >= 0 ? 'mp4' : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-    clearRuntime();
+    cleanupCloud();
 
-    if (!blob.size) { finish('没有录到声音'); return; }
+    if (!blob.size) {
+      if (!recognition) finish('没有录到声音');
+      return;
+    }
+
     try {
-      appendValue(await transcribe(blob, ext));
-      finish('语音转写完成');
+      settle(await transcribe(blob, ext));
     } catch (e) {
-      finish(e && e.message ? e.message : '语音转写失败');
+      if (!recognition) finish(e && e.message ? e.message : '语音转写失败');
     }
   }
 
+  async function startCloudPath(browserStarted) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      if (!browserStarted) finish('当前浏览器不支持语音输入');
+      return;
+    }
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+      });
+    } catch (e) {
+      if (!browserStarted) finish('无法访问麦克风');
+      return;
+    }
+
+    mime = pickMime();
+    chunks = [];
+    cloudStartedAt = Date.now();
+    try {
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+    } catch (e) {
+      cleanupCloud();
+      if (!browserStarted) finish('录音初始化失败');
+      return;
+    }
+
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    try {
+      recorder.start(250);
+    } catch (e) {
+      cleanupCloud();
+      if (!browserStarted) finish('录音启动失败');
+      return;
+    }
+
+    clearInterval(cloudTimer);
+    cloudTimer = setInterval(function () {
+      if (mode !== 'race' || !recorder) return;
+      setStatus('语音识别中');
+      if (Date.now() - cloudStartedAt >= CLOUD_LIMIT) stopCloudAndTranscribe();
+    }, 250);
+  }
+
+  function startRace() {
+    settled = false;
+    mode = 'race';
+    setActive(true);
+    setStatus('语音识别中');
+    var browserStarted = startBrowserPath();
+    startCloudPath(browserStarted);
+  }
+
   function toggle() {
-    if (mode === 'recording') { stopRecorder(); return; }
-    if (mode === 'browser') {
-      if (recognition) { try { recognition.stop(); } catch (e) { finish('语音输入已取消'); } }
+    if (mode === 'race') {
+      if (recorder && recorder.state === 'recording') stopCloudAndTranscribe();
+      else {
+        cleanupBrowser();
+        finish('语音输入已取消');
+      }
       return;
     }
     if (mode === 'transcribing') return;
-    if (!startBrowser()) startRecorder();
+    startRace();
   }
 
   function init() {
