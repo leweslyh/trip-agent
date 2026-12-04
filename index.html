@@ -1,108 +1,149 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-  <link rel="icon" href="data:," />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="DeepSeek 导航：集中整理官方产品、API 文档、开发者工具、社区讨论与教程等 DeepSeek 相关资源入口。" />
-  <title>DeepSeek 导航 · 一站式资源入口</title>
+  <link rel="icon" href="data:," />
+  <title>出行小助手 · 刘恒瑞 · DeepSeek × 高德</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="site-header" id="siteHeader">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="DeepSeek 导航首页">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 13.2c3.2-4.2 7.2-6.2 12-6.2 2.1 0 4.1.5 6 1.6-2.2 1-3.4 2.6-3.9 4.7-.5 2.1-2.1 3.6-4.3 4.1-3.2.7-7-.2-9.8-4.2Z" />
-            <path d="M6.4 13.1c2.2 1.1 4.4 1.6 6.6 1.6" />
-            <circle cx="15.7" cy="10.1" r=".9" fill="currentColor" stroke="none" />
-          </svg>
-        </span>
-        <span class="brand-text">DeepSeek <strong>导航</strong></span>
-      </a>
-      <nav class="header-nav" aria-label="页面导航">
-        <a href="#resources">资源分类</a>
-        <a href="https://github.com/deepseek-ai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      </nav>
-    </div>
-  </header>
+  <div class="app">
+    <aside class="chat-panel">
+      <header class="brand">
+        <div class="brand-logo">行</div>
+        <div class="brand-text">
+          <h1>出行小助手</h1>
+          <p>刘恒瑞 · DeepSeek × 高德</p>
+        </div>
+        <button class="mini-btn" id="btn-theme" type="button">主题</button>
+        <button class="mini-btn" id="btn-clear" type="button">清空</button>
+        <button class="mini-btn" id="btn-settings" type="button">设置</button>
+      </header>
 
-  <section class="hero" id="top">
-    <div class="container hero-inner">
-      <span class="eyebrow">DEEPSEEK RESOURCE HUB</span>
-      <h1>探索 <span>DeepSeek</span> 生态<br />一站直达所需资源</h1>
-      <p class="hero-desc">官方产品、API 文档、开发者工具、社区讨论与实战教程，按类别整理，即搜即达。</p>
-
-      <div class="hero-search">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-        </svg>
-        <input type="search" id="heroSearch" data-search placeholder="搜索资源名称、说明或标签…" autocomplete="off" aria-label="搜索资源" />
-        <kbd>/</kbd>
-      </div>
-
-      <div class="stats">
-        <div class="stat"><strong id="statResources">0</strong><span>精选资源</span></div>
-        <div class="stat"><strong id="statCategories">0</strong><span>资源分类</span></div>
-        <div class="stat"><strong>100%</strong><span>人工筛选</span></div>
-      </div>
-    </div>
-  </section>
-
-  <main class="container main" id="resources">
-    <div class="section-heading">
-      <div>
-        <h2>资源分类</h2>
-        <p>按类别浏览，或使用搜索快速定位</p>
-      </div>
-    </div>
-
-    <div class="toolbar" id="toolbar">
-      <div class="pills" id="categoryPills" role="group" aria-label="资源分类筛选"></div>
-      <div class="toolbar-row">
-        <label class="mini-search">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-          </svg>
-          <input type="search" id="toolbarSearch" data-search placeholder="在结果中搜索…" autocomplete="off" aria-label="在结果中搜索" />
-        </label>
-        <div class="result-meta">
-          <span id="resultCount">共 0 个资源</span>
-          <label class="sort">排序
-            <select id="sortSelect" aria-label="排序方式">
-              <option value="default">推荐</option>
-              <option value="name">名称</option>
-              <option value="category">分类</option>
-            </select>
-          </label>
+      <div class="chat-scroll" id="chat">
+        <div class="welcome" id="welcome">
+          <h2>想去哪儿？我来帮你安排</h2>
+          <p>用自然语言提问，我会自主调用高德接口，把地点、路线、天气与地铁图展示在右侧。</p>
+          <div class="cap-grid">
+            <button class="cap-card" data-prompt="帮我规划从天安门到颐和园的驾车路线"><b>路径规划</b><span>驾车 / 步行 / 骑行 / 公交</span></button>
+            <button class="cap-card" data-prompt="北京今天天气怎么样？"><b>天气查询</b><span>实时天气与预报</span></button>
+            <button class="cap-card" data-prompt="搜索上海外滩附近的咖啡馆"><b>地点搜索</b><span>关键字与周边 POI</span></button>
+            <button class="cap-card" data-prompt="我在哪个城市？用 IP 定位看看"><b>IP 定位</b><span>无需授权定位城市</span></button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <section class="resource-grid" id="resourceGrid" aria-live="polite"></section>
-
-    <div class="empty-state" id="emptyState" hidden>
-      <div class="empty-icon" aria-hidden="true">🔍</div>
-      <h3>没有找到相关资源</h3>
-      <p>换个关键词试试，或切换到「全部」分类。</p>
-      <button type="button" class="reset-btn" id="resetBtn">清除筛选</button>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <div class="footer-brand">DeepSeek <strong>导航</strong></div>
-        <p>专注整理 DeepSeek 生态优质入口，提升查找效率。</p>
+      <div class="composer">
+        <div class="suggestions" id="suggestions">
+          <button class="chip" type="button">北京今天天气</button>
+          <button class="chip" type="button">天安门到颐和园驾车</button>
+          <button class="chip" type="button">搜索西湖附近酒店</button>
+          <button class="chip" type="button">打开北京地铁图</button>
+        </div>
+        <div class="input-row">
+          <textarea id="input" rows="1" placeholder="例如：规划从西湖到灵隐寺的步行路线"></textarea>
+          <button id="btn-send" class="send-btn" type="button">发送</button>
+        </div>
+        <div class="composer-hint">Enter 发送 · Shift + Enter 换行</div>
       </div>
-      <p class="footer-note">本站为第三方导航站点，仅作资源整理，内容版权归各资源方所有。</p>
-    </div>
-  </footer>
+    </aside>
 
-  <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">↑</button>
+    <main class="viewer">
+      <div class="viewer-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" data-tab="interactive">交互地图</button>
+          <button class="tab" type="button" data-tab="static">静态地图</button>
+          <button class="tab" type="button" data-tab="metro">地铁图</button>
+          <button class="tab" type="button" data-tab="trace">调用轨迹 <span class="badge" id="trace-badge">0</span></button>
+        </div>
+        <div class="viewer-tools">
+          <span class="status-pill" id="status"><i></i><span id="status-text">初始化中</span></span>
+          <button class="mini-btn" id="btn-mode" type="button" hidden>3D</button>
+          <button class="mini-btn" id="btn-locate" type="button">定位</button>
+          <button class="mini-btn" id="btn-clear-map" type="button">清除</button>
+        </div>
+      </div>
+
+      <div class="panes">
+        <section class="pane active" data-pane="interactive">
+          <div id="map"></div>
+          <div class="pane-hint" id="map-hint">
+            <div class="hint-card">
+              <h3>交互地图未启用</h3>
+              <p>请在设置中填写高德 JS API Key 与安全密钥。</p>
+              <button class="primary-btn" id="btn-open-settings" type="button">去设置</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="static" hidden>
+          <div class="static-stage">
+            <div class="empty-state" id="static-empty">
+              <h3>还没有静态地图</h3>
+              <p>说一句“生成静态地图”即可。</p>
+            </div>
+            <figure class="static-figure" id="static-figure" hidden>
+              <img id="static-img" alt="高德静态地图" />
+              <figcaption id="static-caption"></figcaption>
+              <a id="static-open" class="link-btn" target="_blank" rel="noopener">打开原图</a>
+            </figure>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="metro" hidden>
+          <div class="metro-bar">
+            <span id="metro-city">地铁图</span>
+            <a id="metro-open" class="link-btn" target="_blank" rel="noopener">新窗口打开</a>
+          </div>
+          <div class="metro-stage">
+            <div class="empty-state" id="metro-empty">
+              <h3>还没有打开地铁图</h3>
+              <p>说一句“打开北京地铁图”即可。</p>
+            </div>
+            <iframe id="metro-frame" title="高德地铁图" hidden></iframe>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="trace" hidden>
+          <div class="trace-head">
+            <span>每次工具调用都会记录在这里</span>
+            <button class="mini-btn" id="trace-clear" type="button">清空记录</button>
+          </div>
+          <div class="trace-list" id="trace-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="settings-modal" hidden>
+    <div class="modal-mask" data-close="1"></div>
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2>配置</h2>
+        <button class="mini-btn" data-close="1" type="button">关闭</button>
+      </header>
+      <div class="modal-body">
+        <label>DeepSeek API Key<input type="password" id="cfg-deepseek" placeholder="sk-..." /></label>
+        <label>接口地址<input type="text" id="cfg-base" placeholder="https://api.deepseek.com" /></label>
+        <label>模型<input type="text" id="cfg-model" placeholder="deepseek-chat" /></label>
+        <div class="divider">高德 Web 服务</div>
+        <label>Web 服务 Key<input type="password" id="cfg-web" /></label>
+        <div class="divider">高德 JS API 2.0</div>
+        <label>JS API Key<input type="password" id="cfg-js" /></label>
+        <label>安全密钥 securityJsCode<input type="password" id="cfg-sec" /></label>
+        <p class="note">密钥只保存在本机浏览器，不会上传。</p>
+      </div>
+      <footer class="modal-foot">
+        <button class="ghost-btn" data-close="1" type="button">取消</button>
+        <button class="primary-btn" id="btn-save-config" type="button">保存</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
 
   <script src="app.js"></script>
-<script src="voice-overlay.js"></script>
+  <script src="voice-overlay.js"></script>
 </body>
 </html>
